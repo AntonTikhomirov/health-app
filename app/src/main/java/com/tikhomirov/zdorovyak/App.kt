@@ -22,6 +22,7 @@ class App : Application() {
     lateinit var speaker: com.tikhomirov.zdorovyak.voice.Speaker; private set
     lateinit var photos: com.tikhomirov.zdorovyak.body.BodyPhotos; private set
     lateinit var nudges: com.tikhomirov.zdorovyak.coach.NudgeRepo; private set
+    lateinit var pause: com.tikhomirov.zdorovyak.pause.PauseRepo; private set
 
     override fun onCreate() {
         super.onCreate()
@@ -32,7 +33,8 @@ class App : Application() {
             com.tikhomirov.zdorovyak.nutrition.FoodBase.parse(assets.open("foods_ru.tsv").reader(Charsets.UTF_8))
         }
         training = TrainingRepo(db, claude)
-        coach = CoachRepo(db, claude, settings)
+        pause = com.tikhomirov.zdorovyak.pause.PauseRepo(db, settings)
+        coach = CoachRepo(db, claude, settings, pause)
         garmin = GarminClient(settings, db)
         labs = com.tikhomirov.zdorovyak.labs.LabsRepo(this, db, claude, settings) { coach }
         speaker = com.tikhomirov.zdorovyak.voice.Speaker(this, settings)

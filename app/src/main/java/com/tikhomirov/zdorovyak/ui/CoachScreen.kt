@@ -53,7 +53,7 @@ import com.tikhomirov.zdorovyak.ui.theme.Z
 import kotlinx.coroutines.launch
 
 @Composable
-fun CoachScreen(modifier: Modifier) {
+fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () -> Unit = {}, onPauseHub: () -> Unit = {}) {
     val app = LocalApp.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -122,11 +122,15 @@ fun CoachScreen(modifier: Modifier) {
         if (ok) startListening() else snack("Без доступа к микрофону диктовка не работает")
     }
 
+    // Сообщение, пришедшее из «Паузы» (разбор недели, рассказ о паузе): отправляем сразу
+    LaunchedEffect(pending) { pending?.let { consumePending(); send(it, byVoice = false) } }
+
     LaunchedEffect(messages.size, thinking) { val n = list.layoutInfo.totalItemsCount; if (n > 0) list.animateScrollToItem(n - 1) }
 
     Column(modifier.imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { memoryOpen = true }) { Text("Что коуч помнит") }
+            TextButton(onClick = onPauseHub) { Text("Пауза", color = Z.Calm) }
             if (speaking != null) TextButton(onClick = { app.speaker.stop() }) { Text("Остановить голос") }
             TextButton(onClick = { confirmClear = true }) { Text("Очистить чат") }
         }
@@ -135,7 +139,7 @@ fun CoachScreen(modifier: Modifier) {
                 ZCard {
                     Text("Здесь можно разобрать что угодно: срыв в питании, нет сил на тренировку, тревога, плохой сон. Коуч видит ваши данные из приложения, анализы и помнит прошлые разговоры.")
                     Muted("Можно говорить голосом: кнопка микрофона справа внизу. Ответ на голосовой вопрос коуч зачитает вслух (настраивается в Настройках → Голос коуча).")
-                    Muted("Это не замена психотерапевту и врачу. В кризисе: телефон доверия 150, экстренно 112.")
+                    Muted("Это не замена психотерапевту и врачу. В кризисе: телефон психологической помощи 1303 (Алматы, круглосуточно), экстренно 112.")
                 }
             }
             items(messages, key = { it.id }) { m ->

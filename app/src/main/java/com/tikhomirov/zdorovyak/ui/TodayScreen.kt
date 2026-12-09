@@ -50,7 +50,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: () -> Unit, onPhoto: () -> Unit = {}) {
+fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: () -> Unit, onPhoto: () -> Unit = {},
+                onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}) {
     val app = LocalApp.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -70,12 +71,17 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
 
     val greet = when (LocalTime.now().hour) { in 5..11 -> "Доброе утро"; in 12..17 -> "Добрый день"; else -> "Добрый вечер" }
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.padding(top = 4.dp)) {
-            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", ru)).uppercase(), color = Z.Lime, fontSize = 11.sp,
-                fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-            Text("$greet, ${profile.name}", fontSize = 30.sp, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp,
-                lineHeight = 34.sp)
+        // 0.7.0: шапка с живым «северным сиянием» — лайм и лаванда медленно плывут за приветствием
+        AuroraBox(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)), a = Z.Lime, b = Z.Calm, strength = 0.14f) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
+                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", ru)).uppercase(), color = Z.Lime, fontSize = 11.sp,
+                    fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                Text("$greet,\n${profile.name}", fontSize = 34.sp, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp,
+                    lineHeight = 38.sp)
+            }
         }
+
+        PauseHero(onPause = onPause, onHub = onPauseHub)
 
         // Пора сделать фото прогресса — тонкая плашка, а не карточка: это напоминание, а не раздел
         photos?.let { ph ->
@@ -182,11 +188,15 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
             }
             val g = garmin
             if (g == null) Muted(if (app.garmin.isLoggedIn) "Нет данных за сегодня, нажмите «Обновить»." else "Подключите Garmin в настройках, чтобы видеть сон, Body Battery, HRV и стресс.")
-            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile(g.sleepMinutes?.let { "${it / 60}:${"%02d".format(it % 60)}" } ?: "–", "сон" + (g.sleepScore?.let { " · $it" } ?: ""), Modifier.weight(1f), Z.Blue)
-                StatTile(g.bodyBatteryHigh?.toString() ?: "–", "Body Battery", Modifier.weight(1f), Z.Lime)
-                StatTile(g.hrvAvg?.toString() ?: "–", "HRV" + (g.restingHr?.let { " · пульс $it" } ?: ""), Modifier.weight(1f))
-                StatTile(g.stressAvg?.toString() ?: "–", "стресс", Modifier.weight(1f), Z.Fat)
+            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BentoTile(g.sleepMinutes?.let { "${it / 60}:${"%02d".format(it % 60)}" } ?: "–", "сон" + (g.sleepScore?.let { " · оценка $it" } ?: ""), Z.Blue, Modifier.weight(1f), Z.Bg.copy(alpha = 0.55f))
+                    BentoTile(g.bodyBatteryHigh?.toString() ?: "–", "Body Battery", Z.Lime, Modifier.weight(1f), Z.Bg.copy(alpha = 0.55f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BentoTile(g.hrvAvg?.toString() ?: "–", "HRV" + (g.restingHr?.let { " · пульс $it" } ?: ""), Z.Text, Modifier.weight(1f), Z.Bg.copy(alpha = 0.55f))
+                    BentoTile(g.stressAvg?.toString() ?: "–", "стресс" + (g.stressAvg?.let { if (it >= 40) " · высокий" else "" } ?: ""), if ((g.stressAvg ?: 0) >= 40) Z.Fat else Z.Text, Modifier.weight(1f), Z.Bg.copy(alpha = 0.55f))
+                }
             }
         }
 

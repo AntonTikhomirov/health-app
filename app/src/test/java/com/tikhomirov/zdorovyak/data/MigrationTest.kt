@@ -70,4 +70,19 @@ class MigrationTest {
         val p = db.query("SELECT pose FROM body_photo"); p.moveToFirst()
         assertEquals("FRONT", p.getString(0))
     }
+
+    @Test fun migrate5to6() {
+        helper.createDatabase("m6.db", 5).apply {
+            execSQL("INSERT INTO food (day, time, meal, name, grams, kcal, protein, fat, carbs, source, barcode) VALUES (20400, 1, 'Ужин', 'Шоколад', 50, 270, 3, 15, 28, 'manual', NULL)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("m6.db", 6, true, AppDatabase.MIGRATION_5_6)
+        val f = db.query("SELECT name, why FROM food"); f.moveToFirst()
+        assertEquals("Шоколад", f.getString(0))
+        assertEquals(true, f.isNull(1))
+        db.execSQL("UPDATE food SET why = 'STRESS'")
+        db.execSQL("INSERT INTO pause_log (day, time, hunger, feeling, need, altId, outcome, note) VALUES (20400, 1, 3, 'Напряжение', 'CALM', 'walk', 'LET_GO', '')")
+        val p = db.query("SELECT outcome FROM pause_log"); p.moveToFirst()
+        assertEquals("LET_GO", p.getString(0))
+    }
 }

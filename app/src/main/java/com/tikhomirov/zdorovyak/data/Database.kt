@@ -81,6 +81,9 @@ interface FoodDao {
     @Query("SELECT * FROM food WHERE day = :day ORDER BY time")
     suspend fun forDayNow(day: Long): List<FoodEntry>
 
+    @Query("UPDATE food SET why = :why WHERE id = :id")
+    suspend fun setWhy(id: Long, why: String?)
+
     @Query("SELECT day, SUM(kcal) AS kcal FROM food WHERE day BETWEEN :from AND :to GROUP BY day")
     suspend fun kcalByDay(from: Long, to: Long): List<DayKcal>
 }
@@ -217,6 +220,18 @@ interface GarminDao {
 }
 
 @Dao
+interface PauseDao {
+    @Insert suspend fun insert(p: PauseLog): Long
+    @androidx.room.Update suspend fun update(p: PauseLog)
+
+    @Query("SELECT * FROM pause_log WHERE day BETWEEN :from AND :to ORDER BY time")
+    suspend fun range(from: Long, to: Long): List<PauseLog>
+
+    @Query("SELECT * FROM pause_log WHERE day >= :from ORDER BY time DESC")
+    fun since(from: Long): Flow<List<PauseLog>>
+}
+
+@Dao
 interface LabDao {
     @Query("SELECT * FROM lab_report ORDER BY day DESC, id DESC")
     fun reports(): Flow<List<LabReport>>
@@ -256,9 +271,9 @@ interface LabDao {
         ExerciseFeedback::class, OtherActivity::class, ChatMessage::class,
         GarminDay::class, GarminActivity::class,
         LabReport::class, LabResult::class,
-        TrainingMark::class, BodyPhoto::class,
+        TrainingMark::class, BodyPhoto::class, PauseLog::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -268,10 +283,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chat(): ChatDao
     abstract fun garmin(): GarminDao
     abstract fun labs(): LabDao
+    abstract fun pause(): PauseDao
 
     companion object {
         fun build(ctx: Context): AppDatabase =
-            Room.databaseBuilder(ctx, AppDatabase::class.java, "zdorovyak.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+            Room.databaseBuilder(ctx, AppDatabase::class.java, "zdorovyak.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
 
         /**
          * v2: у продукта в справочнике появился источник данных. Старые продукты считаем введёнными руками,
@@ -309,6 +325,15 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `body_photo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` INTEGER NOT NULL, `pose` TEXT NOT NULL, `filePath` TEXT NOT NULL, `takenAt` INTEGER NOT NULL)")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_body_photo_day_pose` ON `body_photo` (`day`, `pose`)")
+            }
+        }
+
+        /** v6 (0.7.0): «Пауза» — тег «почему ем» у записи еды и журнал пауз. Старые записи остаются без тега. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE food ADD COLUMN why TEXT")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `pause_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` INTEGER NOT NULL, `time` INTEGER NOT NULL, `hunger` INTEGER NOT NULL, `feeling` TEXT NOT NULL, `need` TEXT NOT NULL, `altId` TEXT, `outcome` TEXT, `note` TEXT NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_pause_log_day` ON `pause_log` (`day`)")
             }
         }
     }

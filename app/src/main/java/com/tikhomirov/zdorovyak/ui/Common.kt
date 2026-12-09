@@ -64,8 +64,9 @@ fun ZCard(modifier: Modifier = Modifier, accent: Color? = null, content: @Compos
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Z.Surface)
-            .border(1.dp, Z.Line.copy(alpha = 0.55f), shape)
+            // 0.7.0: едва заметный свет сверху — карточка «приподнята», без тяжёлых теней
+            .background(Brush.verticalGradient(listOf(Z.Surface2, Z.Surface)))
+            .border(1.dp, Brush.verticalGradient(listOf(Z.Line, Z.Line.copy(alpha = 0.25f))), shape)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,

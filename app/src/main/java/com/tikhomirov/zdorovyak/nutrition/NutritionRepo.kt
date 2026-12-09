@@ -37,7 +37,7 @@ data class MealItem(val name: String, val grams: Double, val amount: String, val
     )
 }
 
-data class ParsedMeal(val items: List<MealItem>, val comment: String, val meal: String? = null)
+data class ParsedMeal(val items: List<MealItem>, val comment: String, val meal: String? = null, val why: String? = null)
 
 fun BaseFood.toItem() = FoodItem(name = name, kcal100 = kcal100, protein100 = protein100, fat100 = fat100, carbs100 = carbs100, source = FoodSource.BASE)
 
@@ -108,7 +108,7 @@ class NutritionRepo(
     suspend fun repeatMeal(fromDay: Long, toDay: Long, meal: String): Int {
         val src = dao.forDayNow(fromDay).filter { it.meal == meal }
         val now = System.currentTimeMillis()
-        src.forEachIndexed { i, e -> dao.insert(e.copy(id = 0, day = toDay, time = now + i)) }
+        src.forEachIndexed { i, e -> dao.insert(e.copy(id = 0, day = toDay, time = now + i, why = null)) }
         return src.size
     }
 
@@ -208,8 +208,11 @@ class NutritionRepo(
   чашка чая/кофе 200 г, тарелка супа 300 г, порция гарнира 200 г.
 - "amount" — как сказал человек, по-русски коротко («2 шт.», «тарелка», «200 г»).
 - Если приём пищи назван или очевиден (завтрак/обед/ужин/перекус) — верни "meal", иначе null.
+- Если человек сам сказал, почему ел, верни "why" одним кодом: HUNGER (голод), STRESS (стресс, нервы, выбесили), BOREDOM (скука),
+  TIRED (устал), LOW (грустно, тоска, недоволен жизнью), REWARD (заслужил, награда), CELEBRATE (праздник, отметить), SOCIAL (за компанию),
+  HABIT (на автомате, по привычке). Не угадывай: если причина не сказана — null.
 Верни только JSON:
-{"items":[{"name":"Гречка отварная","grams":200,"amount":"200 г","fromList":true}],"meal":"Обед","comment":"коротко, если что-то непонятно"}
+{"items":[{"name":"Гречка отварная","grams":200,"amount":"200 г","fromList":true}],"meal":"Обед","why":null,"comment":"коротко, если что-то непонятно"}
 """.trimIndent()
 
     /** «200 г гречки, 2 котлеты и чай с сахаром» → позиции с КБЖУ из базы. */
@@ -251,7 +254,8 @@ class NutritionRepo(
                 resolve(name, fromList, ai))
         } ?: emptyList()
         val meal = o["meal"]?.jsonPrimitive?.content?.takeIf { it in listOf("Завтрак", "Обед", "Ужин", "Перекус") }
-        return ParsedMeal(items, o["comment"]?.jsonPrimitive?.content?.takeIf { it != "null" }.orEmpty(), meal)
+        val why = o["why"]?.jsonPrimitive?.content?.takeIf { w -> com.tikhomirov.zdorovyak.pause.Why.of(w) != null }
+        return ParsedMeal(items, o["comment"]?.jsonPrimitive?.content?.takeIf { it != "null" }.orEmpty(), meal, why)
     }
 
     /**

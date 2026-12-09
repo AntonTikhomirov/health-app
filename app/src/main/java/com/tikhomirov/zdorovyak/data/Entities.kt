@@ -42,6 +42,8 @@ data class FoodEntry(
     val carbs: Double,
     val source: String = "manual", // manual / barcode / photo
     val barcode: String? = null,
+    /** Почему ем (pause.Why.name): голод, стресс, скука… null — не отмечено. С 0.7.0. */
+    val why: String? = null,
 )
 
 /**
@@ -225,4 +227,21 @@ data class BodyPhoto(
     val pose: String,
     val filePath: String,
     val takenAt: Long = System.currentTimeMillis(),
+)
+
+/**
+ * «Пауза» (0.7.0): одна остановка перед едой не от голода. Шаги: голод 1–10 → чувство → потребность →
+ * альтернатива и 10 минут → исход (pause.Outcome). Пишется одной строкой, когда известен исход.
+ */
+@Entity(tableName = "pause_log", indices = [Index("day")])
+data class PauseLog(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: Long,
+    val time: Long,
+    val hunger: Int,
+    val feeling: String = "",
+    val need: String = "",
+    val altId: String? = null,
+    val outcome: String? = null,
+    val note: String = "",
 )

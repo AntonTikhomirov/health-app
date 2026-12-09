@@ -39,12 +39,22 @@ class NudgeRepo(
             }
         }
         val cal = training.calendarNow(p, today - 21, today + 7)
+        val pp = settings.pause.value
+        val g = db.garmin().lastDaysNow(2).firstOrNull { it.day == today }
+        val pauses = db.pause().range(today - 6, today).mapNotNull { com.tikhomirov.zdorovyak.pause.Outcome.entries.firstOrNull { o -> o.name == it.outcome } }
+            .filter { it != com.tikhomirov.zdorovyak.pause.Outcome.HUNGRY }
         return NudgeInput(
             today = today, food = days, calendar = cal,
             lastWeighDay = db.body().lastWeights(1).firstOrNull()?.day,
             weightTrendKgPerWeek = trend, goalLose = p.goalMode == "LOSE",
             history = settings.nudges.value,
             muted = settings.nudgeMuted.mapNotNull { runCatching { NudgeGroup.valueOf(it) }.getOrNull() }.toSet(),
+            pauseActive = pp.active,
+            todayStress = g?.stressAvg,
+            todaySleepMin = g?.sleepMinutes,
+            pausesWeek = pauses.size,
+            awareWeek = pauses.count { it == com.tikhomirov.zdorovyak.pause.Outcome.LET_GO || it == com.tikhomirov.zdorovyak.pause.Outcome.MINDFUL },
+            firstPlan = pp.plans.firstOrNull(),
         )
     }
 
@@ -70,6 +80,7 @@ class NudgeRepo(
 Тон: тёплый, уважительный, разговор двух взрослых. Мотивационное интервьюирование: признать, нормализовать, предложить один маленький конкретный шаг или задать один вопрос.
 Нельзя: стыдить, упрекать, «ты должен», сарказм, слова «срыв», «провал», «лень», разговоры про внешность и «жир», драматизация, восклицательные знаки подряд, эмодзи.
 Если повод — похвала: конкретно назови, что получилось, без пафоса.
+Если повод про заедание: еда не бывает «плохой», не говори о калориях и весе, не запрещай; предложи заранее решить, что будет на вечер вместо перекуса, или напомни про «Паузу».
 Учитывай контекст из памяти коуча (например, тяжёлую физработу, болезнь, поездку) — если он объясняет ситуацию, скажи об этом мягко.
 Не повторяй формулировки прошлых подсказок.
 Заголовок до 40 символов, текст до 200 символов, по-русски.

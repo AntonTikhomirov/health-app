@@ -1,434 +1,476 @@
 {
   "app/build.gradle.kts": {
-    "mtime": 1795750718.4871802,
-    "seen": 1795750931.3599608,
-    "ast_hash": "730e693157d7bfb22f0786ec02c7b6d9",
+    "mtime": 1796827291.0568073,
+    "seen": 1796828103.310664,
+    "ast_hash": "16cb8104c2e6a19d4935d1f85843b7af",
     "semantic_hash": ""
   },
   "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/1.json": {
-    "mtime": 1795750327.8289077,
-    "seen": 1795750931.3599691,
+    "mtime": 1796814847.2667942,
+    "seen": 1796828103.310672,
     "ast_hash": "55c71eb6256a610cd007f12ee85434c1",
     "semantic_hash": ""
   },
   "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/2.json": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.359972,
+    "mtime": 1796826832.7657187,
+    "seen": 1796828103.3106756,
     "ast_hash": "346b6f02759e2ece3b8ae84c9867c6e9",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/App.kt": {
-    "mtime": 1795750670.9378338,
-    "seen": 1795750931.3599977,
-    "ast_hash": "9a5be1362211d3d48b1b9dbaba83fbc6",
+    "mtime": 1796827056.234906,
+    "seen": 1796828103.3106852,
+    "ast_hash": "e340bc47fa6825dab08de88f25b59659",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/MainActivity.kt": {
-    "mtime": 1795750327.8291988,
-    "seen": 1795750931.3599994,
+    "mtime": 1796814847.266968,
+    "seen": 1796828103.3106863,
     "ast_hash": "84ebb103bed27b0a3f6bd57d53d4a92c",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ai/ClaudeClient.kt": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.360001,
+    "mtime": 1796826832.7697186,
+    "seen": 1796828103.3106883,
     "ast_hash": "22bbbbab760c0dfa57f91dd53d61eb90",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/coach/CoachRepo.kt": {
-    "mtime": 1795750718.4833713,
-    "seen": 1795750931.3600068,
-    "ast_hash": "e22a0d33caf96ba81749fb9cc241f065",
+    "mtime": 1796827060.0097322,
+    "seen": 1796828103.3106928,
+    "ast_hash": "0a49cb17a1784b00fc8720f45d8753d9",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/data/Database.kt": {
-    "mtime": 1795750524.0495052,
-    "seen": 1795750931.360013,
-    "ast_hash": "bbd079e7cc04b102dc3418e425acc7bc",
+    "mtime": 1796826976.395156,
+    "seen": 1796828103.3106983,
+    "ast_hash": "a66b359f83fd4623e147b46ffddeda68",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/data/Entities.kt": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.3600147,
-    "ast_hash": "464c5e586dbc3c806255ff2d44cc5381",
+    "mtime": 1796827680.0435736,
+    "seen": 1796828103.3106995,
+    "ast_hash": "99be7bfcbb0ec390ffdae68e9f2975f1",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/data/Settings.kt": {
-    "mtime": 1795750670.9206018,
-    "seen": 1795750931.360016,
-    "ast_hash": "7edc700d2928092e54474302ef807423",
+    "mtime": 1796827007.7262208,
+    "seen": 1796828103.3107014,
+    "ast_hash": "4b37a93d1dfa7cb0f4d428e7fdd9c684",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/garmin/GarminClient.kt": {
-    "mtime": 1795750327.829428,
-    "seen": 1795750931.3600173,
+    "mtime": 1796814847.2672043,
+    "seen": 1796828103.3107026,
     "ast_hash": "0b58ba98f68dbef5a134dd9ae1bf3928",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/garmin/GarminSyncWorker.kt": {
-    "mtime": 1795750327.8296523,
-    "seen": 1795750931.3600185,
+    "mtime": 1796814847.2674034,
+    "seen": 1796828103.3107038,
     "ast_hash": "52746b8cea98321711e456fce2db02db",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/nutrition/FoodBase.kt": {
-    "mtime": 1795750356.2216368,
-    "seen": 1795750931.360024,
+    "mtime": 1796826832.773152,
+    "seen": 1796828103.3107097,
     "ast_hash": "6c0209ee1827892ad503a79c27ddb101",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/nutrition/NutritionRepo.kt": {
-    "mtime": 1795750356.2216368,
-    "seen": 1795750931.3600252,
-    "ast_hash": "8c12e7f0c7a7e677c02e39e7a3b5ac11",
+    "mtime": 1796827291.0514894,
+    "seen": 1796828103.3107111,
+    "ast_hash": "c085e48cb001c7a6240e4d410449d654",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/nutrition/Targets.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600283,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107145,
     "ast_hash": "ca9a0a63cde1adb122b9bf757e98e538",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/Catalog.kt": {
-    "mtime": 1795750327.8296523,
-    "seen": 1795750931.3600297,
+    "mtime": 1796814847.2674034,
+    "seen": 1796828103.3107188,
     "ast_hash": "ebdf644c6dc4664a53ba55937d727980",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/Engine.kt": {
-    "mtime": 1795750487.1890092,
-    "seen": 1795750931.360031,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107202,
     "ast_hash": "545502ea4e5d71f91359850833fed6ac",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/TrainingRepo.kt": {
-    "mtime": 1795750524.0500011,
-    "seen": 1795750931.3600357,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107245,
     "ast_hash": "36efb23ba1025d901575b7aaed6bea87",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/AppRoot.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600538,
-    "ast_hash": "47c6f7de60c14fa811a7598f7a08f8d4",
+    "mtime": 1796827246.6528184,
+    "seen": 1796828103.310728,
+    "ast_hash": "21fbcb40fdcc8a2ff7d09ff08c411bc4",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/BodyScreen.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600576,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107295,
     "ast_hash": "e1ba1283f9fff88e8480989ba7ade20d",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/CoachScreen.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.36006,
-    "ast_hash": "a94adc19435cb74f30b91e7cad6416ee",
+    "mtime": 1796827246.6536803,
+    "seen": 1796828103.3107307,
+    "ast_hash": "ee7898d1dcb3787c31dd5cbb889cd025",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/Common.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600621,
-    "ast_hash": "ef6d18bd16b896cf11f20933de6b84d0",
+    "mtime": 1796827266.145592,
+    "seen": 1796828103.310732,
+    "ast_hash": "199e782fdee794b0fce784c37bb641bf",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/NutritionScreen.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600667,
-    "ast_hash": "66f322736c1f9c1e3c0bb25917b51f00",
+    "mtime": 1796827285.3186939,
+    "seen": 1796828103.310734,
+    "ast_hash": "5b34abc2f799ccd679f010d977c5277d",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/SettingsScreen.kt": {
-    "mtime": 1795750690.1662848,
-    "seen": 1795750931.3600712,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107383,
     "ast_hash": "c36a32a5a045de66213ed0dbe42e0755",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/TodayScreen.kt": {
-    "mtime": 1795750696.262725,
-    "seen": 1795750931.3600724,
-    "ast_hash": "d31583df678567ab0c7ff0e9d134415c",
+    "mtime": 1796827285.2927907,
+    "seen": 1796828103.3107398,
+    "ast_hash": "c74cdfb5c8102bd54627aa134ca3bc2f",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/TrainingScreen.kt": {
-    "mtime": 1795750565.1070514,
-    "seen": 1795750931.3600755,
+    "mtime": 1796826832.7777185,
+    "seen": 1796828103.310742,
     "ast_hash": "8971573d246a4d3b6ba0df3b4683dcab",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/theme/Theme.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.360079,
-    "ast_hash": "f7f8db9504e002b8c66847784b9402c9",
+    "mtime": 1796827087.674147,
+    "seen": 1796828103.3107443,
+    "ast_hash": "a24447967bd5cf710f7bf829d3dd9e01",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/data/MigrationTest.kt": {
-    "mtime": 1795750356.2298954,
-    "seen": 1795750931.3600862,
-    "ast_hash": "f9094bafe8e181e946e591b50bcde864",
+    "mtime": 1796826993.7757766,
+    "seen": 1796828103.3107505,
+    "ast_hash": "c808991ceb00abc19643eedccc1376ce",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/nutrition/FoodBaseTest.kt": {
-    "mtime": 1795750356.2332351,
-    "seen": 1795750931.360091,
+    "mtime": 1796826832.7886968,
+    "seen": 1796828103.3107538,
     "ast_hash": "a81ad3ca31c16daff8530c8f50e22058",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/nutrition/TargetsTest.kt": {
-    "mtime": 1795750356.2332351,
-    "seen": 1795750931.360094,
+    "mtime": 1796826832.7886968,
+    "seen": 1796828103.3107557,
     "ast_hash": "f97f25c11acc71017baffde83f284fd4",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/strength/EngineTest.kt": {
-    "mtime": 1795750487.1894193,
-    "seen": 1795750931.3600955,
+    "mtime": 1796826832.7886968,
+    "seen": 1796828103.3107584,
     "ast_hash": "9d0c5c676605224242c44298575d5c5e",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/ui/SmokeTest.kt": {
-    "mtime": 1795750794.6650612,
-    "seen": 1795750931.3600988,
+    "mtime": 1796826832.7937186,
+    "seen": 1796828103.3107615,
     "ast_hash": "f820e1e1947d6f1d24440f42fa471d1e",
     "semantic_hash": ""
   },
   "build.gradle.kts": {
-    "mtime": 1795750327.8310504,
-    "seen": 1795750931.3601017,
+    "mtime": 1796814847.268422,
+    "seen": 1796828103.3107636,
     "ast_hash": "d8137176844fa5eb0e598b3091182e2e",
     "semantic_hash": ""
   },
   "gradlew": {
-    "mtime": 1795750327.8315353,
-    "seen": 1795750931.3601031,
+    "mtime": 1796814847.268767,
+    "seen": 1796828103.3107646,
     "ast_hash": "794669d78aef1dd5c7d889ef618b311a",
     "semantic_hash": ""
   },
   "settings.gradle.kts": {
-    "mtime": 1795750356.2498956,
-    "seen": 1795750931.3601046,
+    "mtime": 1796826832.8137186,
+    "seen": 1796828103.3107655,
     "ast_hash": "0e69642d8b1d9afddf564da357b672de",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795750920.6047359,
-    "seen": 1795750931.3601062,
+    "mtime": 1796826832.7657187,
+    "seen": 1796828103.310767,
     "ast_hash": "d245ac0b4b204c97c1e9364a81631843",
     "semantic_hash": ""
   },
   "docs/research/nutrition-improvements-plan.md": {
-    "mtime": 1795750356.2336779,
-    "seen": 1795750931.3601124,
+    "mtime": 1796826832.7953243,
+    "seen": 1796828103.3107736,
     "ast_hash": "12d2b96fc9253f4ce3d3a2b92cbcb1f7",
     "semantic_hash": ""
   },
   "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/3.json": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.3599749,
+    "mtime": 1796826832.7657187,
+    "seen": 1796828103.310678,
     "ast_hash": "0b6020c45444c83b6463aa35cbf8edc7",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ai/Images.kt": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.360003,
+    "mtime": 1796826832.7697186,
+    "seen": 1796828103.3106897,
     "ast_hash": "6a07cb3c5073f4847a287fac2318d788",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/labs/LabParser.kt": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.3600202,
+    "mtime": 1796826832.7697186,
+    "seen": 1796828103.3107054,
     "ast_hash": "a861228dcbb78fbbd0e279b35ef8c8c7",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/labs/LabsRepo.kt": {
-    "mtime": 1795750356.2216368,
-    "seen": 1795750931.3600218,
+    "mtime": 1796826832.773152,
+    "seen": 1796828103.3107066,
     "ast_hash": "2063e6391bb602769a8a09c45d373fd1",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/LabsScreen.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600643,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.310733,
     "ast_hash": "96fdef870bdc1a5a6d8a64f89b16a246",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/voice/CloudTts.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600805,
+    "mtime": 1796826832.7777185,
+    "seen": 1796828103.3107452,
     "ast_hash": "5d98c5de457e54c06747d4bcfeee3829",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/voice/Speaker.kt": {
-    "mtime": 1795750356.2246892,
-    "seen": 1795750931.3600817,
+    "mtime": 1796826832.7792594,
+    "seen": 1796828103.3107462,
     "ast_hash": "c775344c4fed5925161e1cdf3183bb19",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/voice/TtsText.kt": {
-    "mtime": 1795750356.2246892,
-    "seen": 1795750931.3600829,
+    "mtime": 1796826832.7792594,
+    "seen": 1796828103.3107474,
     "ast_hash": "ab7f9106a543f54989b21a3e053ce509",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/voice/VoiceInput.kt": {
-    "mtime": 1795750356.2246892,
-    "seen": 1795750931.3600838,
+    "mtime": 1796826832.7792594,
+    "seen": 1796828103.3107483,
     "ast_hash": "9030ab1aa897cc45e021de6e2d3c1e0d",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/labs/LabParserTest.kt": {
-    "mtime": 1795750356.2298954,
-    "seen": 1795750931.360088,
+    "mtime": 1796826832.7857187,
+    "seen": 1796828103.3107517,
     "ast_hash": "6978b02d37f5f7714b80ee9ae7b3b20a",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/voice/TtsTextTest.kt": {
-    "mtime": 1795750356.2332351,
-    "seen": 1795750931.3601,
+    "mtime": 1796826832.7937186,
+    "seen": 1796828103.3107624,
     "ast_hash": "b35ae0a26ab42685dc9cde8002105c53",
     "semantic_hash": ""
   },
   "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/4.json": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.3599768,
+    "mtime": 1796826832.7657187,
+    "seen": 1796828103.31068,
     "ast_hash": "bf45142fb22f8cf152b87188cb516e87",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/nutrition/Portions.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600266,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.310713,
     "ast_hash": "d70f9a1f8cdad367add3c4d7061b6610",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/Schedule.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600328,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107216,
     "ast_hash": "9b7fb502033a2098ff0bc4a7b2fc689e",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/TrainingReminder.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600342,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.310723,
     "ast_hash": "be3b03d3388993c33d3fe2d9d28a5bcc",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/Rings.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.36007,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107371,
     "ast_hash": "a9f8a5b429067192188dda7db7996d60",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/TrainingCalendar.kt": {
-    "mtime": 1795750565.1065087,
-    "seen": 1795750931.3600738,
+    "mtime": 1796826832.7777185,
+    "seen": 1796828103.3107407,
     "ast_hash": "aa1b6f8358ba50c4fef71fe2dde6d057",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/nutrition/PortionsTest.kt": {
-    "mtime": 1795750356.2332351,
-    "seen": 1795750931.3600926,
+    "mtime": 1796826832.7886968,
+    "seen": 1796828103.3107548,
     "ast_hash": "2f08df10ba63b3e9499f158ab3d1ff2f",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/strength/ScheduleTest.kt": {
-    "mtime": 1795750356.2332351,
-    "seen": 1795750931.3600972,
+    "mtime": 1796826832.7886968,
+    "seen": 1796828103.310759,
     "ast_hash": "ac8e4c736c4d005f89ae12a661e30de2",
     "semantic_hash": ""
   },
   "docs/licenses/OFL-Inter.txt": {
-    "mtime": 1795750356.233566,
-    "seen": 1795750931.3601093,
+    "mtime": 1796826832.7952356,
+    "seen": 1796828103.3107693,
     "ast_hash": "5e95cb23ed621124015c5d23224ba2d3",
     "semantic_hash": ""
   },
   "docs/licenses/OFL-Manrope.txt": {
-    "mtime": 1795750356.2336779,
-    "seen": 1795750931.360111,
+    "mtime": 1796826832.7953243,
+    "seen": 1796828103.3107708,
     "ast_hash": "a216ac8723e9b95b204d3bc619ebcabd",
     "semantic_hash": ""
   },
   "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/5.json": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.3599946,
+    "mtime": 1796826832.7657187,
+    "seen": 1796828103.3106816,
     "ast_hash": "fe8adc2a10fb1a6a9a55e4abac33582b",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/body/BodyPhotos.kt": {
-    "mtime": 1795750356.2178955,
-    "seen": 1795750931.360005,
+    "mtime": 1796826832.7697186,
+    "seen": 1796828103.3106916,
     "ast_hash": "cfa977f6a2933fa04874c43ca2cb471f",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/nutrition/ActivityBurn.kt": {
-    "mtime": 1795750356.2216368,
-    "seen": 1795750931.360023,
+    "mtime": 1796826832.773152,
+    "seen": 1796828103.3107088,
     "ast_hash": "bad89ac70f7d2f50a25302413184307b",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/ActivityUi.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.360038,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107266,
     "ast_hash": "f3a64fabfde7eed2a37a4f65ebff2701",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/PhotoScreens.kt": {
-    "mtime": 1795750356.2218955,
-    "seen": 1795750931.3600678,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107362,
     "ast_hash": "7b2ec140e3625671df2b0567d7fe24b8",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/nutrition/ActivityBurnTest.kt": {
-    "mtime": 1795750356.2298954,
-    "seen": 1795750931.3600898,
+    "mtime": 1796826832.7857187,
+    "seen": 1796828103.3107529,
     "ast_hash": "151de7f74c9e3a215334715954d0ee85",
     "semantic_hash": ""
   },
   "docs/design/v050-redesign.md": {
-    "mtime": 1795750356.233566,
-    "seen": 1795750931.3601077,
+    "mtime": 1796826832.7952356,
+    "seen": 1796828103.3107681,
     "ast_hash": "6cf5727d6e63b8f7c15c1e3e249f9956",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/coach/NudgeRepo.kt": {
-    "mtime": 1795750670.924682,
-    "seen": 1795750931.3600087,
-    "ast_hash": "d2e495c1c04a2d9b286a71d9554171a9",
+    "mtime": 1796827021.6376398,
+    "seen": 1796828103.310695,
+    "ast_hash": "2adedccc6f8592cc22a18fd9705c4e6c",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/coach/NudgeWorker.kt": {
-    "mtime": 1795750674.3351884,
-    "seen": 1795750931.3600104,
+    "mtime": 1796826832.7697186,
+    "seen": 1796828103.310696,
     "ast_hash": "259b98a125c9d440e6d62262350e027f",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/coach/Nudges.kt": {
-    "mtime": 1795750634.8782165,
-    "seen": 1795750931.3600116,
-    "ast_hash": "5fadddb21b632b171ca8d404246c5f76",
+    "mtime": 1796827007.726765,
+    "seen": 1796828103.310697,
+    "ast_hash": "8cba743d4d51da96cb220c54942f72c6",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/strength/WorkoutLog.kt": {
-    "mtime": 1795750524.0539055,
-    "seen": 1795750931.3600366,
+    "mtime": 1796826832.7737186,
+    "seen": 1796828103.3107257,
     "ast_hash": "8f144a70a80d34f593c1413ad0a055d7",
     "semantic_hash": ""
   },
   "app/src/main/java/com/tikhomirov/zdorovyak/ui/WorkoutLogUi.kt": {
-    "mtime": 1795750555.2939074,
-    "seen": 1795750931.360077,
+    "mtime": 1796826832.7777185,
+    "seen": 1796828103.310743,
     "ast_hash": "eb1cb250d06effacaffb8833858f8c4f",
     "semantic_hash": ""
   },
   "app/src/test/java/com/tikhomirov/zdorovyak/coach/NudgesTest.kt": {
-    "mtime": 1795750718.4929328,
-    "seen": 1795750931.3600848,
-    "ast_hash": "d9e85ddebf01fe912c66b3637936a6bd",
+    "mtime": 1796827014.1451664,
+    "seen": 1796828103.3107495,
+    "ast_hash": "0a5909ba4602bda52b403f8d25cd70c3",
     "semantic_hash": ""
   },
   "docs/research/strength-module-spec.md": {
-    "mtime": 1795750920.6087003,
-    "seen": 1795750931.3601136,
+    "mtime": 1796826832.7954633,
+    "seen": 1796828103.3107746,
     "ast_hash": "dcfe9c83fe38a6c3809b440537094071",
+    "semantic_hash": ""
+  },
+  "app/schemas/com.tikhomirov.zdorovyak.data.AppDatabase/6.json": {
+    "mtime": 1796827007.181729,
+    "seen": 1796828103.3106835,
+    "ast_hash": "d1fb4419cd60ebc3c9b3cd76631494d0",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/tikhomirov/zdorovyak/pause/Pause.kt": {
+    "mtime": 1796826962.7657263,
+    "seen": 1796828103.3107157,
+    "ast_hash": "446ff5761c8972ae5df2c3adc599968c",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/tikhomirov/zdorovyak/pause/PauseRepo.kt": {
+    "mtime": 1796827590.4226923,
+    "seen": 1796828103.3107173,
+    "ast_hash": "74a0c36ac038ee82dfb3a2f425616750",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/tikhomirov/zdorovyak/ui/PauseScreens.kt": {
+    "mtime": 1796827889.9481003,
+    "seen": 1796828103.310735,
+    "ast_hash": "43eedd62b4281a90e4da41d3b9dd55d3",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/com/tikhomirov/zdorovyak/pause/PauseTest.kt": {
+    "mtime": 1796826993.7852771,
+    "seen": 1796828103.3107572,
+    "ast_hash": "c311d260a148131ecdba9cfe60b13d86",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/com/tikhomirov/zdorovyak/ui/PauseFlowTest.kt": {
+    "mtime": 1796827590.4230275,
+    "seen": 1796828103.3107603,
+    "ast_hash": "6f4bbdafabe5dcea7ec95dceda00154c",
+    "semantic_hash": ""
+  },
+  "docs/research/emotional-eating-pause.md": {
+    "mtime": 1796828033.11379,
+    "seen": 1796828103.3107717,
+    "ast_hash": "9e4ee5a2c7d697f19d3c0b28c3aa16e6",
     "semantic_hash": ""
   }
 }

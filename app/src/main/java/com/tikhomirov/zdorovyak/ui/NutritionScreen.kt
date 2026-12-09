@@ -282,6 +282,8 @@ fun NutritionScreen(modifier: Modifier, quick: Quick?, consumeQuick: () -> Unit)
                                 Text(e.name)
                                 Muted("${e.grams.r0()} г · Б ${e.protein.r0()} Ж ${e.fat.r0()} У ${e.carbs.r0()}")
                             }
+                            WhyTag(e.why) { w -> scope.launch { app.db.food().setWhy(e.id, w?.name) } }
+                            Spacer(Modifier.width(8.dp))
                             Text("${e.kcal.r0()}", fontWeight = FontWeight.SemiBold)
                             IconButton(onClick = { scope.launch { app.db.food().delete(e) } }) { Icon(Icons.Filled.Delete, "Удалить", tint = Z.Muted) }
                         }
@@ -315,7 +317,7 @@ fun NutritionScreen(modifier: Modifier, quick: Quick?, consumeQuick: () -> Unit)
     }
 
     draft?.let { d0 ->
-        FoodDialog(d0, onDismiss = { draft = null }) { d, meal ->
+        FoodDialog(d0, onDismiss = { draft = null }) { d, meal, why ->
             val g = d.grams.toDoubleOrNull() ?: 0.0
             val k = g / 100.0
             val per = FoodItem(name = d.name.ifBlank { "Продукт" }, kcal100 = d.kcal100.toDoubleOrNull() ?: 0.0,
@@ -325,7 +327,7 @@ fun NutritionScreen(modifier: Modifier, quick: Quick?, consumeQuick: () -> Unit)
                 app.nutrition.add(
                     FoodEntry(day = day, time = System.currentTimeMillis(), meal = meal, name = per.name, grams = g,
                         kcal = per.kcal100 * k, protein = per.protein100 * k, fat = per.fat100 * k, carbs = per.carbs100 * k,
-                        source = d.source, barcode = d.barcode),
+                        source = d.source, barcode = d.barcode, why = why?.name),
                     remember = per.takeIf { !d.isEmptyNutrition() },
                 )
             }
@@ -334,12 +336,12 @@ fun NutritionScreen(modifier: Modifier, quick: Quick?, consumeQuick: () -> Unit)
     }
 
     parsed?.let { (meal0, source) ->
-        MealReviewDialog(meal0, onDismiss = { parsed = null }) { picked, meal ->
+        MealReviewDialog(meal0, onDismiss = { parsed = null }) { picked, meal, why ->
             scope.launch {
                 val now = System.currentTimeMillis()
                 picked.forEachIndexed { i, (it0, g) ->
                     // В справочник пишем только то, что взято из базы/справочника; оценки ИИ — нет
-                    app.nutrition.add(it0.entryFor(day, meal, g, source, now + i), remember = it0.per100.takeIf { !it0.estimated })
+                    app.nutrition.add(it0.entryFor(day, meal, g, source, now + i).copy(why = why?.name), remember = it0.per100.takeIf { !it0.estimated })
                 }
                 snack("Добавлено: ${picked.size}")
             }
@@ -406,9 +408,11 @@ private fun PhraseDialog(onDismiss: () -> Unit, onParse: (String) -> Unit) {
 
 /** Проверка разбора: граммы можно поправить, лишнее — снять галочку. */
 @Composable
-private fun MealReviewDialog(m: ParsedMeal, onDismiss: () -> Unit, onSave: (List<Pair<MealItem, Double>>, String) -> Unit) {
+private fun MealReviewDialog(m: ParsedMeal, onDismiss: () -> Unit, onSave: (List<Pair<MealItem, Double>>, String, com.tikhomirov.zdorovyak.pause.Why?) -> Unit) {
+    val app = LocalApp.current
     val rows = remember(m) { mutableStateListOf(*m.items.map { Triple(it, it.grams.r0(), true) }.toTypedArray()) }
     var meal by remember { mutableStateOf(m.meal ?: defaultMeal()) }
+    var why by remember { mutableStateOf(app.pause.pendingWhy ?: com.tikhomirov.zdorovyak.pause.Why.of(m.why)) }
     fun g(i: Int) = rows[i].second.toDoubleOrNull() ?: 0.0
     val total = rows.indices.filter { rows[it].third }.sumOf { rows[it].first.per100.kcal100 * g(it) / 100 }
     AlertDialog(
@@ -418,6 +422,7 @@ private fun MealReviewDialog(m: ParsedMeal, onDismiss: () -> Unit, onSave: (List
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m.comment.isNotBlank()) Muted(m.comment)
                 MealChips(meal) { meal = it }
+                WhyChips(why) { why = it }
                 rows.forEachIndexed { i, (it0, grams, on) ->
                     val k = g(i) / 100
                     val p = it0.per100
@@ -438,7 +443,8 @@ private fun MealReviewDialog(m: ParsedMeal, onDismiss: () -> Unit, onSave: (List
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(rows.indices.filter { rows[it].third && g(it) > 0 }.map { rows[it].first to g(it) }, meal)
+                app.pause.pendingWhy = null
+                onSave(rows.indices.filter { rows[it].third && g(it) > 0 }.map { rows[it].first to g(it) }, meal, why)
             }, enabled = rows.any { it.third }) { Text("Добавить") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
@@ -453,12 +459,13 @@ fun MealChips(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun FoodDialog(initial: FoodDraft, onDismiss: () -> Unit, onSave: (FoodDraft, String) -> Unit) {
+private fun FoodDialog(initial: FoodDraft, onDismiss: () -> Unit, onSave: (FoodDraft, String, com.tikhomirov.zdorovyak.pause.Why?) -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var d by remember { mutableStateOf(initial) }
     var meal by remember { mutableStateOf(defaultMeal()) }
+    var why by remember { mutableStateOf(app.pause.pendingWhy) }
     var text by remember { mutableStateOf(initial.name) }
     var searchOn by remember { mutableStateOf(initial.kcal100.isBlank()) }
     var options by remember { mutableStateOf<List<FoodOption>>(emptyList()) }
@@ -567,12 +574,13 @@ private fun FoodDialog(initial: FoodDraft, onDismiss: () -> Unit, onSave: (FoodD
                 }
                 if (d.itemSource == FoodSource.AI) Muted("Это оценка ИИ по названию: цифры примерные, лучше проверить по упаковке.")
                 MealChips(meal) { meal = it }
+                WhyChips(why) { why = it }
                 Text("Итого: ${per(d.kcal100).r0()} ккал · Б ${per(d.p100).r0()} Ж ${per(d.f100).r0()} У ${per(d.c100).r0()}", fontWeight = FontWeight.SemiBold)
                 if (d.isEmptyNutrition() && d.name.isNotBlank()) Text("КБЖУ не заполнены — запишется 0 ккал", color = Z.Orange, fontSize = 13.sp)
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(d, meal) }, enabled = (d.grams.toDoubleOrNull() ?: 0.0) > 0 && d.name.isNotBlank() && busy == null) { Text("Добавить") }
+            TextButton(onClick = { app.pause.pendingWhy = null; onSave(d, meal, why) }, enabled = (d.grams.toDoubleOrNull() ?: 0.0) > 0 && d.name.isNotBlank() && busy == null) { Text("Добавить") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
