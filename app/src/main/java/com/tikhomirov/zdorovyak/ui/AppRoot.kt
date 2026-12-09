@@ -90,6 +90,9 @@ fun AppRoot(app: App) {
     var workoutOpen by rememberSaveable { mutableStateOf(false) }
     var labsOpen by rememberSaveable { mutableStateOf(false) }
     var photoMode by rememberSaveable { mutableStateOf<PhotoMode?>(null) }
+    var pauseOpen by rememberSaveable { mutableStateOf(false) }
+    var pauseHubOpen by rememberSaveable { mutableStateOf(false) }
+    var coachPending by remember { mutableStateOf<String?>(null) }
     var quickOpen by remember { mutableStateOf(false) }
     var pendingQuick by remember { mutableStateOf<Quick?>(null) }
     val snack = remember { SnackbarHostState() }
@@ -115,6 +118,24 @@ fun AppRoot(app: App) {
             }
             return@CompositionLocalProvider
         }
+        if (pauseOpen) {
+            BackHandler { pauseOpen = false }
+            PauseFlow(
+                onClose = { pauseOpen = false },
+                onLogFood = { pauseOpen = false; pauseHubOpen = false; pendingQuick = Quick.FOOD_PHRASE; tab = Tab.FOOD },
+                onCoach = { msg -> pauseOpen = false; pauseHubOpen = false; coachPending = msg; tab = Tab.COACH },
+            )
+            return@CompositionLocalProvider
+        }
+        if (pauseHubOpen) {
+            BackHandler { pauseHubOpen = false }
+            PauseHub(
+                onClose = { pauseHubOpen = false },
+                onPause = { pauseOpen = true },
+                onCoach = { msg -> pauseHubOpen = false; coachPending = msg; tab = Tab.COACH },
+            )
+            return@CompositionLocalProvider
+        }
         if (settingsOpen) {
             BackHandler { settingsOpen = false }
             SettingsScreen(onClose = { settingsOpen = false })
@@ -133,7 +154,7 @@ fun AppRoot(app: App) {
             return@CompositionLocalProvider
         }
         // Фон: тёмный, с едва заметным свечением цвета текущей вкладки в левом верхнем углу
-        val glow = when (tab) { Tab.FOOD -> Z.Lime; Tab.TRAINING -> Z.Orange; Tab.BODY -> Z.Carbs; Tab.COACH -> Z.Protein; Tab.TODAY -> Z.Lime }
+        val glow = when (tab) { Tab.FOOD -> Z.Lime; Tab.TRAINING -> Z.Orange; Tab.BODY -> Z.Carbs; Tab.COACH -> Z.Calm; Tab.TODAY -> Z.Lime }
         Scaffold(
             modifier = Modifier.background(Z.Bg).drawBehind {
                 drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.07f), Color.Transparent),
@@ -156,11 +177,12 @@ fun AppRoot(app: App) {
         ) { pad ->
             val m = Modifier.padding(pad).fillMaxSize()
             when (tab) {
-                Tab.TODAY -> TodayScreen(m, onOpenTab = { tab = it }, onStartWorkout = { workoutOpen = true }, onPhoto = { photoMode = PhotoMode.CAPTURE })
+                Tab.TODAY -> TodayScreen(m, onOpenTab = { tab = it }, onStartWorkout = { workoutOpen = true }, onPhoto = { photoMode = PhotoMode.CAPTURE },
+                    onPause = { pauseOpen = true }, onPauseHub = { pauseHubOpen = true })
                 Tab.FOOD -> NutritionScreen(m, pendingQuick) { pendingQuick = null }
                 Tab.BODY -> BodyScreen(m, pendingQuick, onOpenLabs = { labsOpen = true }, onPhotos = { photoMode = it }) { pendingQuick = null }
                 Tab.TRAINING -> TrainingScreen(m, pendingQuick, onStartWorkout = { workoutOpen = true }) { pendingQuick = null }
-                Tab.COACH -> CoachScreen(m)
+                Tab.COACH -> CoachScreen(m, coachPending, consumePending = { coachPending = null }, onPauseHub = { pauseHubOpen = true })
             }
         }
         if (quickOpen) {
@@ -168,6 +190,14 @@ fun AppRoot(app: App) {
                 Column(Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Быстрый ввод", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                     fun go(q: Quick, t: Tab) { pendingQuick = q; tab = t; quickOpen = false }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                        .background(Brush.linearGradient(listOf(Z.Calm, Z.Mint))).clickable { quickOpen = false; pauseOpen = true }
+                        .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Пауза", color = Z.OnAccent, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                            Text("Тянет к еде не от голода — 10 минут", color = Z.OnAccent.copy(alpha = 0.8f), fontSize = 13.sp)
+                        }
+                    }
                     TextButton(onClick = { go(Quick.FOOD_PHRASE, Tab.FOOD) }) { Text("Еда голосом или фразой") }
                     TextButton(onClick = { go(Quick.FOOD_PHOTO, Tab.FOOD) }) { Text("Еда по фото") }
                     TextButton(onClick = { go(Quick.FOOD_BARCODE, Tab.FOOD) }) { Text("Еда по штрихкоду") }
@@ -206,7 +236,8 @@ private fun FloatingNav(tab: Tab, onTab: (Tab) -> Unit, onPlus: () -> Unit) {
         ) {
             left.forEach { NavItem(it, tab == it, Modifier.weight(if (tab == it) 2.2f else 1f)) { onTab(it) } }
             androidx.compose.foundation.layout.Box(
-                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Z.Lime).clickable(onClick = onPlus),
+                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Brush.linearGradient(listOf(Z.Lime, Z.Mint))).clickable(onClick = onPlus),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) { Icon(Icons.Filled.Add, "Быстрый ввод", tint = Z.OnAccent) }
             right.forEach { NavItem(it, tab == it, Modifier.weight(if (tab == it) 2.2f else 1f)) { onTab(it) } }

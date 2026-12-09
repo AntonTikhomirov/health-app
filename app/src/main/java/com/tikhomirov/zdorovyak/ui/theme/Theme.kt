@@ -35,6 +35,9 @@ object Z {
     val Blue = Color(0xFF74BEFF)     // кардио
     val Sand = Color(0xFFD9C7A0)     // прочая активность
     val Red = Color(0xFFFF8577)
+    // «Пауза» (0.7.0): спокойные холодные тона — лаванда и мята. На Surface контраст ≥ 8:1.
+    val Calm = Color(0xFFB9A8FF)
+    val Mint = Color(0xFF7FE3C6)
 
     // КБЖУ: у каждого макронутриента свой цвет, один и тот же на всех экранах
     val Kcal = Lime

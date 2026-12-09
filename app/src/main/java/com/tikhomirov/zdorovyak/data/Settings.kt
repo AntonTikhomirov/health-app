@@ -164,6 +164,19 @@ class Settings(ctx: Context) {
         _nudges.value = l
     }
 
+    // ---------- «Пауза»: работа с заеданием (pause/) ----------
+
+    private val _pause = MutableStateFlow(
+        plain.getString("pause_program", null)?.let { runCatching { json.decodeFromString<com.tikhomirov.zdorovyak.pause.PauseProgram>(it) }.getOrNull() }
+            ?: com.tikhomirov.zdorovyak.pause.PauseProgram()
+    )
+    val pause: StateFlow<com.tikhomirov.zdorovyak.pause.PauseProgram> = _pause
+
+    fun savePause(p: com.tikhomirov.zdorovyak.pause.PauseProgram) {
+        plain.edit().putString("pause_program", json.encodeToString(p)).apply()
+        _pause.value = p
+    }
+
     // ---------- Голос коуча ----------
 
     /** Озвучка ответов: off / device (Google TTS на телефоне) / yandex (SpeechKit) / google (Cloud TTS). */

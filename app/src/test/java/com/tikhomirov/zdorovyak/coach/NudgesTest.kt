@@ -97,4 +97,17 @@ class NudgesTest {
             bad.forEach { w -> assertTrue("${c.kind}: «$w» в «${c.fallbackText}»", !c.fallbackText.contains(w, ignoreCase = true)) }
         }
     }
+
+    @Test fun tenseDayOnlyWhenPauseActive() {
+        val tense = inp().copy(pauseActive = true, todayStress = 52, todaySleepMin = 420)
+        assertEquals(NudgeKind.TENSE_DAY, Nudges.pick(tense)?.kind)
+        assertTrue(Nudges.candidates(inp().copy(todayStress = 52)).none { it.kind == NudgeKind.TENSE_DAY })
+        assertTrue(Nudges.candidates(inp().copy(pauseActive = true, todayStress = 25, todaySleepMin = 450)).none { it.kind == NudgeKind.TENSE_DAY })
+        assertNull(Nudges.pick(tense.copy(muted = setOf(NudgeGroup.PAUSE, NudgeGroup.PRAISE))))
+    }
+
+    @Test fun pausesArePraised() {
+        val c = Nudges.candidates(inp().copy(pauseActive = true, pausesWeek = 4, awareWeek = 3)).first { it.kind == NudgeKind.PRAISE }
+        assertTrue(c.facts.contains("4 пауз"))
+    }
 }

@@ -14,9 +14,11 @@ enum class NudgeKind(val group: NudgeGroup, val cooldownDays: Int, val ru: Strin
     MISSED_TRAINING(NudgeGroup.TRAINING, 3, "пропуск тренировки"),
     NO_WEIGH(NudgeGroup.BODY, 7, "давно не взвешивался"),
     PRAISE(NudgeGroup.PRAISE, 4, "похвала"),
+    /** «Пауза» (0.7.0): напряжённый день по Garmin — вечером подсказать план вместо перекуса. */
+    TENSE_DAY(NudgeGroup.PAUSE, 3, "напряжённый день, вечер"),
 }
 
-enum class NudgeGroup(val ru: String) { FOOD("Питание"), TRAINING("Тренировки"), BODY("Вес"), PRAISE("Хорошие новости") }
+enum class NudgeGroup(val ru: String) { FOOD("Питание"), TRAINING("Тренировки"), BODY("Вес"), PRAISE("Хорошие новости"), PAUSE("Заедание") }
 
 /** Итог дня по питанию (уже с нормой дня, включая активность). */
 data class FoodDay(val day: Long, val kcal: Double, val protein: Double, val entries: Int, val kcalTarget: Double, val proteinTarget: Double)
@@ -30,6 +32,13 @@ data class NudgeInput(
     val goalLose: Boolean,
     val history: List<NudgeRecord>,   // что уже отправляли
     val muted: Set<NudgeGroup> = emptySet(),
+    // «Пауза» (0.7.0)
+    val pauseActive: Boolean = false,
+    val todayStress: Int? = null,
+    val todaySleepMin: Int? = null,
+    val pausesWeek: Int = 0,
+    val awareWeek: Int = 0,
+    val firstPlan: String? = null,
 )
 
 /** Найденный повод: вид + факты для ИИ (и для запасного шаблона). */
@@ -141,6 +150,20 @@ object Nudges {
                 fallbackText = "Взвешивания не было ${t - inp.lastWeighDay} дней. Без него нормы считаются по старому весу. Завтра утром натощак — 10 секунд.")
         }
 
+        // 6б. «Пауза»: день напряжённый (стресс Garmin или короткий сон) — вечер в зоне риска, предложим план заранее
+        if (inp.pauseActive && com.tikhomirov.zdorovyak.pause.Pause.tenseDay(inp.todayStress, inp.todaySleepMin)) {
+            val why = listOfNotNull(
+                inp.todayStress?.takeIf { it >= 40 }?.let { "средний стресс Garmin $it" },
+                inp.todaySleepMin?.takeIf { it < 360 }?.let { "сон ${it / 60} ч ${it % 60} мин" },
+            ).joinToString(", ")
+            out += NudgeCandidate(NudgeKind.TENSE_DAY,
+                "Сегодня напряжённый день: $why. Человек работает с эмоциональным заеданием, вечер — время риска." +
+                    (inp.firstPlan?.let { " Его план «если — то»: $it" } ?: ""),
+                priority = 58,
+                fallbackTitle = "Непростой день",
+                fallbackText = "Судя по часам, день выдался тяжёлый. Что у тебя на вечер вместо перекуса? Если потянет — нажми «Пауза», 10 минут ничего не стоят.")
+        }
+
         // 7. Похвала — если есть за что, и нет проблем важнее (у неё самый низкий приоритет, кроме случая «серия»)
         val praise = mutableListOf<String>()
         val doneWeek = inp.calendar.count { it.day in (t - 7) until t && it.completed }
@@ -151,6 +174,7 @@ object Nudges {
         if (week.size >= 5 && proteinHits >= 5) praise += "белок в норме $proteinHits дней из ${week.size}"
         val inRange = week.count { it.kcal in it.kcalTarget * 0.85..it.kcalTarget * 1.08 }
         if (week.size >= 5 && inRange >= 5) praise += "калории в коридоре нормы $inRange дней из ${week.size}"
+        if (inp.pauseActive && inp.pausesWeek >= 3) praise += "за неделю ${inp.pausesWeek} пауз перед едой, из них ${inp.awareWeek} закончились осознанно"
         inp.weightTrendKgPerWeek?.let { if (inp.goalLose && it <= -0.2 && it >= -1.0) praise += "вес снижается примерно на ${"%.1f".format(-it).replace('.', ',')} кг в неделю — здоровый темп" }
         if (praise.isNotEmpty()) {
             out += NudgeCandidate(NudgeKind.PRAISE, "Хорошее: ${praise.joinToString("; ")}.",
