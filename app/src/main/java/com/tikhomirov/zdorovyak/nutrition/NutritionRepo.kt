@@ -274,13 +274,27 @@ class NutritionRepo(
 
     // ---------- Нормы ----------
 
-    fun input(p: Profile, weightKg: Double) = TargetInput(
+    /** Лучшая оценка % жира и сухой массы: профиль → весы → талия+шея (US Navy) → талия (RFM). */
+    suspend fun bodyComp(p: Profile, weightKg: Double, today: Long = LocalDate.now().toEpochDay()): BodyComp.Estimate? {
+        val sex = runCatching { Sex.valueOf(p.sex) }.getOrDefault(Sex.M)
+        val body = db.body()
+        val scale = body.lastWeights(30).firstOrNull { it.bodyFatPct != null }?.let { it.day to it.bodyFatPct!! }
+        val ms = body.lastMeasurements(30)
+        fun last(f: (com.tikhomirov.zdorovyak.data.Measurement) -> Double?) =
+            ms.firstOrNull { f(it) != null }?.let { it.day to f(it)!! }
+        return BodyComp.estimate(sex, p.heightCm, weightKg, today, p.bodyFatPct, scale,
+            last { it.waist }, last { it.neck }, last { it.hips })
+    }
+
+    fun input(p: Profile, weightKg: Double, lean: BodyComp.Estimate? = null) = TargetInput(
         sex = runCatching { Sex.valueOf(p.sex) }.getOrDefault(Sex.M),
         ageYears = p.age, heightCm = p.heightCm, weightKg = weightKg, targetWeightKg = p.targetWeightKg,
         activity = runCatching { Activity.valueOf(p.activity) }.getOrDefault(Activity.LIGHT),
         goal = runCatching { GoalMode.valueOf(p.goalMode) }.getOrDefault(GoalMode.LOSE),
         rateKgPerWeek = p.rateKgPerWeek, proteinPerKg = p.proteinPerKg,
         activitySeparate = p.activityToTarget,
+        leanKg = if (p.useLeanMass) lean?.leanKg else null,
+        proteinPerKgLean = p.proteinPerKgLean,
     )
 
     // ---------- Расход на активность ----------
@@ -290,8 +304,8 @@ class NutritionRepo(
         val weighIns = db.body().weightsSince(to - 180).map { it.day to it.weightKg }
         val weight = if (weighIns.isEmpty()) db.body().lastWeights(1).firstOrNull()?.weightKg ?: return emptyMap()
             else NutritionMath.weightTrend(weighIns).last().second
-        val inp = input(p, weight)
-        val bmr = NutritionMath.bmrMifflin(inp.sex, weight, inp.heightCm, inp.ageYears)
+        val inp = input(p, weight, bodyComp(p, weight, to))
+        val bmr = NutritionMath.bmr(inp)
         val t = db.training()
         val workouts = t.workoutsRange(from, to)
         val feels = if (workouts.isEmpty()) emptyMap() else t.feedbackForAll(workouts.map { it.id }).groupBy({ it.workoutId }, { it.feel })
@@ -334,7 +348,8 @@ class NutritionRepo(
             return@withLock null
         }
         val weight = NutritionMath.weightTrend(weighIns).last().second
-        val inp = input(p, weight)
+        val comp = bodyComp(p, weight, today)
+        val inp = input(p, weight, comp)
         val formula = NutritionMath.formulaTdee(inp)
         var e = settings.energy.value
         val from = today - NutritionMath.WINDOW_DAYS
@@ -355,7 +370,8 @@ class NutritionRepo(
         }
         val tdee = if (e.adaptive && e.tdee != null) e.tdee!! else formula
         val t = NutritionMath.targets(inp, tdee)
-        e = e.copy(formulaTdee = formula)
+        e = e.copy(formulaTdee = formula, fatPct = comp?.fatPct, leanKg = comp?.leanKg, fatSource = comp?.source?.name ?: "",
+            bmr = NutritionMath.bmr(inp))
         if (e != settings.energy.value) settings.saveEnergy(e)
         if (p.autoTargets) {
             val np = p.copy(kcalTarget = t.kcal, proteinTarget = t.protein, fatTarget = t.fat, carbsTarget = t.carbs)

@@ -102,7 +102,8 @@ fun AppRoot(app: App) {
     // Авто-нормы КБЖУ: пересчёт при изменении профиля и при новом взвешивании (и раз в неделю — по факту)
     val profileNow by app.settings.profile.collectAsState()
     val weightsNow by app.db.body().weights().collectAsState(initial = null)
-    LaunchedEffect(profileNow, weightsNow) {
+    val measurementsNow by app.db.body().measurements().collectAsState(initial = null)
+    LaunchedEffect(profileNow, weightsNow, measurementsNow) {
         if (weightsNow != null) runCatching { app.nutrition.refreshTargets() }
     }
 

@@ -9,10 +9,12 @@ import kotlin.math.roundToInt
  * Расчёт норм КБЖУ. Чистый Kotlin без Android — покрыт юнит-тестами (TargetsTest).
  *
  * Схема (см. docs/research/nutrition-improvements-plan.md):
- *  1. Старт: BMR по Mifflin-St Jeor × коэффициент активности = расход (TDEE).
+ *  1. Старт: BMR × коэффициент активности = расход (TDEE). BMR по Katch-McArdle (370 + 21,6 × сухая масса),
+ *     если известен % жира (BodyComp), иначе по Mifflin-St Jeor.
  *  2. Когда накопится ≥ 10 полных дней питания и ≥ 4 взвешиваний за 21 день —
  *     адаптивный расход как в MacroFactor: средние ккал − изменение тренда веса × 7700 / дней.
- *  3. Норма = расход ± поправка под цель; белок г/кг, жиры ≥ 0,8 г/кг, углеводы — остаток.
+ *  3. Норма = расход ± поправка под цель; белок 2,2 г/кг сухой массы (или г/кг веса), жиры ≥ 1 г/кг сухой массы
+ *     (или 0,8 г/кг веса), углеводы — остаток.
  */
 enum class Sex(val title: String) { M("Мужской"), F("Женский") }
 
@@ -42,6 +44,9 @@ data class TargetInput(
     val proteinPerKg: Double,
     /** true — тренировки и работы прибавляются к норме отдельно, в формуле только образ жизни. */
     val activitySeparate: Boolean = false,
+    /** Сухая масса (BodyComp). Известна — BMR по Katch-McArdle и белок от неё; null — по весу, как раньше. */
+    val leanKg: Double? = null,
+    val proteinPerKgLean: Double = 2.2,
 )
 
 data class Targets(
@@ -58,15 +63,19 @@ object NutritionMath {
     fun bmrMifflin(sex: Sex, weightKg: Double, heightCm: Int, age: Int): Double =
         10 * weightKg + 6.25 * heightCm - 5 * age + if (sex == Sex.M) 5 else -161
 
+    /** Основной обмен: по сухой массе (Katch-McArdle), если она известна, иначе Миффлин–Сан Жеор. */
+    fun bmr(i: TargetInput): Double =
+        i.leanKg?.let { BodyComp.bmrKatch(it) } ?: bmrMifflin(i.sex, i.weightKg, i.heightCm, i.ageYears)
+
     fun formulaTdee(i: TargetInput): Double =
-        bmrMifflin(i.sex, i.weightKg, i.heightCm, i.ageYears) * if (i.activitySeparate) i.activity.base else i.activity.factor
+        bmr(i) * if (i.activitySeparate) i.activity.base else i.activity.factor
 
     /**
      * Нормы от расхода. Ограничители: дефицит не больше 25 % расхода и норма не ниже основного обмена (BMR);
      * профицит не больше 15 %.
      */
     fun targets(i: TargetInput, tdee: Double = formulaTdee(i)): Targets {
-        val bmr = bmrMifflin(i.sex, i.weightKg, i.heightCm, i.ageYears)
+        val bmr = bmr(i)
         val rate = i.rateKgPerWeek.coerceIn(0.0, 1.5)
         val wanted = when (i.goal) {
             GoalMode.LOSE -> -rate * KCAL_PER_KG / 7
@@ -84,12 +93,17 @@ object NutritionMath {
         // Белок от «опорного» веса: при ожирении (ИМТ > 30) и заданной цели — от целевого веса
         val bmi = i.weightKg / (i.heightCm / 100.0).pow(2)
         val refWeight = if (bmi > 30 && i.targetWeightKg != null && i.targetWeightKg < i.weightKg) i.targetWeightKg else i.weightKg
-        val protein = (i.proteinPerKg.coerceIn(0.8, 2.5) * refWeight).roundToInt()
-        var fat = max(0.8 * refWeight, 0.25 * kcal / 9).roundToInt()
+        // Сухая масса известна: белок от неё (жир белка не требует), минимум жиров — 1 г/кг сухой массы
+        val lean = i.leanKg
+        val protein = if (lean != null) (i.proteinPerKgLean.coerceIn(1.6, 3.0) * lean).roundToInt()
+            else (i.proteinPerKg.coerceIn(0.8, 2.5) * refWeight).roundToInt()
+        val fatFloor = if (lean != null) 1.0 * lean else 0.8 * refWeight
+        val fatLow = if (lean != null) 0.75 * lean else 0.6 * refWeight
+        var fat = max(fatFloor, 0.25 * kcal / 9).roundToInt()
         var carbs = ((kcal - protein * 4 - fat * 9) / 4).roundToInt()
         if (carbs < 50) {
             // Очень низкая норма: жиры ужимаем до 0,6 г/кг, остальное — углеводы
-            fat = max((0.6 * refWeight).roundToInt(), ((kcal - protein * 4 - 50 * 4) / 9).roundToInt())
+            fat = max(fatLow.roundToInt(), ((kcal - protein * 4 - 50 * 4) / 9).roundToInt())
             carbs = max(0, ((kcal - protein * 4 - fat * 9) / 4).roundToInt())
         }
         return Targets(kcal.roundToInt(), protein, fat, carbs, bmr.roundToInt(), tdee.roundToInt(), notes.joinToString("; "))
