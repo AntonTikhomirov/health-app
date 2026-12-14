@@ -225,7 +225,8 @@ fun NutritionScreen(modifier: Modifier, quick: Quick?, consumeQuick: () -> Unit)
                 val status = when {
                     !profile.autoTargets -> "Нормы заданы вручную"
                     energy.adaptive && energy.tdee != null -> "Нормы авто · ${if (energy.baseMode) "базовый " else ""}расход по факту ≈ ${energy.tdee!!.r0()} ккал"
-                    energy.formulaTdee != null -> "Нормы авто · ${if (profile.activityToTarget) "базовый " else ""}расход по формуле ≈ ${energy.formulaTdee!!.r0()} ккал"
+                    energy.formulaTdee != null -> "Нормы авто · ${if (profile.activityToTarget) "базовый " else ""}расход по формуле ≈ ${energy.formulaTdee!!.r0()} ккал" +
+                        (if (profile.useLeanMass && energy.leanKg != null) " (по сухой массе ${energy.leanKg!!.r0()} кг)" else "")
                     else -> "Нормы авто · нужен вес"
                 }
                 Row(Modifier.fillMaxWidth().clickable { showEnergyNote = !showEnergyNote }.padding(top = 6.dp)) {

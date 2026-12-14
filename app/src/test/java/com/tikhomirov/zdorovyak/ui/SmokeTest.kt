@@ -112,6 +112,8 @@ class SmokeTest {
         // Настройки
         tab("Настройки")
         rule.onNodeWithText("CLAUDE API").assertExists()
+        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("СОСТАВ ТЕЛА"))
+        rule.onNodeWithText("Нормы по сухой массе").assertExists()
         rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("ГОЛОС КОУЧА"))
         rule.onNodeWithText("Google на телефоне").assertExists()
         rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Войти в Garmin"))

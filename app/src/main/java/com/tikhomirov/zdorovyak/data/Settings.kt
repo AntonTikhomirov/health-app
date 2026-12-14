@@ -28,6 +28,12 @@ data class Profile(
     val goalMode: String = "LOSE",
     val rateKgPerWeek: Double = 0.5,
     val proteinPerKg: Double = 1.8,
+    /** % жира, введённый вручную (DEXA, калипер, клиника). null — оценим по весам или замерам (nutrition/BodyComp). */
+    val bodyFatPct: Double? = null,
+    /** Считать нормы по сухой массе (Katch-McArdle, белок от LBM), когда % жира известен. */
+    val useLeanMass: Boolean = true,
+    /** Белок на кг сухой массы — работает, когда % жира известен. */
+    val proteinPerKgLean: Double = 2.2,
     val autoTargets: Boolean = true,
     /** Прибавлять к норме дня расход на тренировки и работы (nutrition/ActivityBurn). */
     val activityToTarget: Boolean = true,
@@ -57,6 +63,12 @@ data class EnergyState(
     val formulaTdee: Double? = null,
     /** true — tdee посчитан без тренировок (они прибавляются к норме в свой день). */
     val baseMode: Boolean = false,
+    /** Состав тела на момент последнего пересчёта (nutrition/BodyComp); null — неизвестен. */
+    val fatPct: Double? = null,
+    val leanKg: Double? = null,
+    /** Имя BodyComp.Source или пусто. */
+    val fatSource: String = "",
+    val bmr: Double? = null,
 )
 
 /**
