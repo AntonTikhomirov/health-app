@@ -31,20 +31,22 @@ import com.tikhomirov.zdorovyak.strength.Feel
 import com.tikhomirov.zdorovyak.strength.LoggedExercise
 import com.tikhomirov.zdorovyak.strength.PlannedExercise
 import com.tikhomirov.zdorovyak.strength.WorkoutLog
+import com.tikhomirov.zdorovyak.strength.repsText
 import com.tikhomirov.zdorovyak.ui.theme.Manrope
 import com.tikhomirov.zdorovyak.ui.theme.Z
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private fun feelColor(f: Feel?) = when (f) { Feel.EASY -> Z.Lime; Feel.NORMAL -> Z.Orange; Feel.HARD -> Z.Red; null -> Z.Muted }
+internal fun feelColor(f: Feel?) = when (f) { Feel.EASY -> Z.Blue; Feel.NORMAL -> Z.Lime; Feel.HARD -> Z.Red; null -> Z.Muted }
 
-private fun setsText(sets: List<Pair<Double, Int>>): String {
+/** «14 кг × 10, 9, 9» или «14×10, 16×8», для планок — секунды. */
+internal fun setsText(exerciseId: String, sets: List<Pair<Double, Int>>): String {
     if (sets.isEmpty()) return "—"
     val sameW = sets.all { it.first == sets.first().first }
     return if (sameW) {
         val w = sets.first().first
-        (if (w > 0) "${w.r1()} кг × " else "") + sets.joinToString(", ") { it.second.toString() }
-    } else sets.joinToString(", ") { (w, r) -> if (w > 0) "${w.r1()}×$r" else "$r" }
+        (if (w > 0) "${w.r1()} кг × " else "") + sets.joinToString(", ") { repsText(exerciseId, it.second) }
+    } else sets.joinToString(", ") { (w, r) -> if (w > 0) "${w.r1()}×$r" else repsText(exerciseId, r) }
 }
 
 /** Строка дневника: дата, день программы, сводка. Нажатие — подробности. */
@@ -72,9 +74,9 @@ fun LoggedExerciseRow(e: LoggedExercise) {
             Text(e.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             e.feel?.let { Text(it.ru.lowercase(), color = feelColor(it), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
-        Text(setsText(e.sets), color = Z.Text, fontSize = 14.sp)
+        Text(setsText(e.exerciseId, e.sets), color = Z.Text, fontSize = 14.sp)
         val extra = buildList {
-            if (e.previous.isNotEmpty()) add("в прошлый раз: ${setsText(e.previous)}" + when (e.trend) { 1 -> " ↑"; -1 -> " ↓"; else -> "" })
+            if (e.previous.isNotEmpty()) add("в прошлый раз: ${setsText(e.exerciseId, e.previous)}" + when (e.trend) { 1 -> " ↑"; -1 -> " ↓"; else -> "" })
             if (e.pain > 0) add("боль ${e.pain}/10")
         }
         if (extra.isNotEmpty()) Muted(extra.joinToString(" · "))

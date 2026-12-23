@@ -130,4 +130,18 @@ class EngineTest {
     @Test fun deload() {
         assertTrue(Engine.isDeloadWeek(4)); assertTrue(!Engine.isDeloadWeek(3)); assertEquals(2, Engine.deloadSets(3))
     }
+
+    @Test fun workingWeightIsTheMostUsedOne() {
+        assertEquals(14.0 to listOf(10, 9), Engine.workingSets(listOf(10.0 to 12, 14.0 to 10, 14.0 to 9)))
+        // неудачная попытка потяжелее не считается рабочим весом
+        assertEquals(14.0 to listOf(10, 10), Engine.workingSets(listOf(16.0 to 5, 14.0 to 10, 14.0 to 10)))
+        // все веса разные: последний
+        assertEquals(16.0 to listOf(8), Engine.workingSets(listOf(12.0 to 12, 14.0 to 10, 16.0 to 8)))
+        assertEquals(0.0 to listOf(8, 9), Engine.workingSets(listOf(0.0 to 8, 0.0 to 9)))
+        assertEquals(0.0 to emptyList<Int>(), Engine.workingSets(emptyList()))
+    }
+
+    @Test fun plankIsShownInSeconds() {
+        assertEquals("40 с", repsText("side_plank", 8)); assertEquals("8", repsText("dead_bug", 8))
+    }
 }

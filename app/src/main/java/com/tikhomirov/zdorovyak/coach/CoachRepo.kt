@@ -76,7 +76,13 @@ $snapshot
         val weights = db.body().lastWeights(10)
         if (weights.isNotEmpty()) sb.appendLine("Вес: " + weights.joinToString { "${LocalDate.ofEpochDay(it.day)} ${fmt(it.weightKg)}" })
         db.body().lastMeasurements(2).firstOrNull()?.let { m ->
-            sb.appendLine("Замеры ${LocalDate.ofEpochDay(m.day)}: талия ${m.waist ?: "-"}, грудь ${m.chest ?: "-"}, бёдра ${m.hips ?: "-"}")
+            sb.appendLine("Замеры ${LocalDate.ofEpochDay(m.day)}: талия ${m.waist ?: "-"}, грудь ${m.chest ?: "-"}, бёдра ${m.hips ?: "-"}, шея ${m.neck ?: "-"}")
+        }
+        settings.energy.value.let { e ->
+            val src = runCatching { com.tikhomirov.zdorovyak.nutrition.BodyComp.Source.valueOf(e.fatSource) }.getOrNull()
+            if (e.fatPct != null && e.leanKg != null && src != null)
+                sb.appendLine("Состав тела (оценка): жир ${fmt(e.fatPct)} %, сухая масса ${fmt(e.leanKg)} кг, источник — ${src.title}" +
+                    (if (p.useLeanMass) "; нормы считаются по сухой массе (Кетч–Макардл, белок ${fmt(p.proteinPerKgLean)} г/кг сухой массы)" else ""))
         }
         val food = db.food().range(today - 6, today).groupBy { it.day }
         if (food.isNotEmpty()) {

@@ -67,9 +67,9 @@ private val type = Typography().let { t ->
         titleLarge = t.titleLarge.m().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp),
         titleMedium = t.titleMedium.m().copy(fontWeight = FontWeight.Bold),
         titleSmall = t.titleSmall.m().copy(fontWeight = FontWeight.Bold),
-        bodyLarge = t.bodyLarge.i().copy(fontSize = 15.sp, lineHeight = 21.sp),
-        bodyMedium = t.bodyMedium.i(), bodySmall = t.bodySmall.i(),
-        labelLarge = t.labelLarge.m().copy(fontWeight = FontWeight.Bold),
+        bodyLarge = t.bodyLarge.i().copy(fontSize = 17.sp, lineHeight = 24.sp),
+        bodyMedium = t.bodyMedium.i().copy(fontSize = 16.sp, lineHeight = 22.sp), bodySmall = t.bodySmall.i(),
+        labelLarge = t.labelLarge.m().copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
         labelMedium = t.labelMedium.i().copy(fontWeight = FontWeight.Medium),
         labelSmall = t.labelSmall.i().copy(fontWeight = FontWeight.Medium),
     )
