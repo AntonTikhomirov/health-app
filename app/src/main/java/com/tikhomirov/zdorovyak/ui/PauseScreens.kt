@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,22 +39,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,7 +71,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tikhomirov.zdorovyak.data.PauseLog
 import com.tikhomirov.zdorovyak.pause.Alt
 import com.tikhomirov.zdorovyak.pause.FEELINGS
 import com.tikhomirov.zdorovyak.pause.Need
@@ -152,7 +142,7 @@ fun PauseFlow(onClose: () -> Unit, onLogFood: () -> Unit, onCoach: (String) -> U
                 Spacer(Modifier.width(8.dp))
                 Text("Пауза", Modifier.weight(1f), fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                 StepDots(step)
-                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Закрыть", tint = Z.Muted) }
+                IconButton(onClick = onClose, Modifier.size(60.dp)) { Icon(Icons.Filled.Close, "Закрыть", Modifier.size(30.dp), tint = Z.Muted) }
             }
             AnimatedContent(step, Modifier.weight(1f).fillMaxWidth(), label = "step", transitionSpec = {
                 (slideInHorizontally { it / 4 } + fadeIn(tween(250))) togetherWith fadeOut(tween(150))
@@ -290,25 +280,18 @@ private fun Question(title: String, sub: String) {
 }
 
 @Composable
-private fun Primary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Z.Calm, contentColor = Z.OnAccent, disabledContainerColor = Z.Surface2)) {
-        Text(text, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-    }
-}
+private fun Primary(text: String, enabled: Boolean = true, onClick: () -> Unit) = BigButton(text, color = Z.Calm, enabled = enabled, onClick = onClick)
 
 @Composable
-private fun Secondary(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(text, color = Z.Muted, fontSize = 15.sp) }
-}
+private fun Secondary(text: String, onClick: () -> Unit) = BigSecondary(text, onClick = onClick)
 
 @Composable
 private fun OptionRow(text: String, color: Color, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Z.Surface).border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-        .clickable(onClick = onClick).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        .clickable(onClick = onClick).heightIn(min = 76.dp).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(12.dp))
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -316,17 +299,17 @@ private fun OptionRow(text: String, color: Color, onClick: () -> Unit) {
 private fun BigChip(text: String, selected: Boolean, color: Color, onClick: () -> Unit) {
     Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) color else Z.Surface)
         .border(1.dp, if (selected) color else Z.Line, RoundedCornerShape(50))
-        .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp)) {
-        Text(text, color = if (selected) Z.OnAccent else Z.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        .clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Text(text, color = if (selected) Z.OnAccent else Z.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 private fun NeedRow(n: Need, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (selected) Z.Calm.copy(alpha = 0.18f) else Z.Surface)
-        .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        .clickable(onClick = onClick).heightIn(min = 80.dp).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(n.ru, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Text(n.ru, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
             Muted(n.hint)
         }
         Text("→", color = Z.Calm, fontSize = 18.sp)
@@ -337,8 +320,8 @@ private fun NeedRow(n: Need, selected: Boolean, onClick: () -> Unit) {
 private fun AltRow(a: Alt, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (selected) Z.Mint.copy(alpha = 0.16f) else Z.Surface)
         .border(1.dp, if (selected) Z.Mint else Color.Transparent, RoundedCornerShape(20.dp))
-        .clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(a.text, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 20.sp)
+        .clickable(onClick = onClick).heightIn(min = 72.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(a.text, Modifier.weight(1f), fontSize = 17.sp, lineHeight = 23.sp)
         Spacer(Modifier.width(8.dp))
         Pill("${a.minutes} мин", Z.Mint)
     }
@@ -372,10 +355,17 @@ private fun HungerScale(value: Int, onChange: (Int) -> Unit) {
             Text(" / 10", color = Z.Faint, fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp))
         }
         Text(label, color = Z.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Slider(value = value.toFloat(), onValueChange = { onChange(it.toInt().coerceIn(1, 10)) }, valueRange = 1f..10f, steps = 8,
-            modifier = Modifier.semantics { contentDescription = "Голод от 1 до 10" },
-            colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = Z.Surface3,
-                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
+        // Десять кнопок вместо ползунка: попасть пальцем проще
+        (1..10).chunked(5).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { n ->
+                    Box(Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(18.dp)).background(if (n == value) color else Z.Surface3)
+                        .clickable { onChange(n) }.semantics { contentDescription = "Голод $n из 10" }, contentAlignment = Alignment.Center) {
+                        Text("$n", color = if (n == value) Z.OnAccent else Z.Text, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                    }
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Muted("сыт"); Muted("голоден") }
     }
 }
@@ -450,10 +440,7 @@ fun PauseHub(onClose: () -> Unit, onPause: () -> Unit, onCoach: (String) -> Unit
     AuroraBox(Modifier.fillMaxSize().background(Z.Bg), strength = 0.12f) {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
-                Text("Пауза", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-            }
+            Column(Modifier.padding(top = 10.dp)) { BigHeader("Пауза", onClose) }
 
             if (stage == null) {
                 ZCard {
@@ -499,8 +486,8 @@ fun PauseHub(onClose: () -> Unit, onPause: () -> Unit, onCoach: (String) -> Unit
                             Text("  $n", fontFamily = Manrope, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (w.untagged > 0) Muted("Без отметки: ${w.untagged}. Отметить можно в «Питании» — нажми на запись.")
-                } else if (stage != null) Muted("Пока нет отметок «почему ем». Добавь их к записям в «Питании» — нажми на запись.")
+                    if (w.untagged > 0) Muted("Без отметки: ${w.untagged}. Отметить можно во вкладке «Еда»: открой приём и нажми «Изменить».")
+                } else if (stage != null) Muted("Пока нет отметок «почему ем». Отмечай, когда записываешь еду, или потом: открой приём и нажми «Изменить».")
                 ZCard {
                     CardHeader("Карта триггеров", null, Z.Mint) { Muted("4 недели") }
                     if (w.triggers.isEmpty()) Muted("Нужно больше данных: хотя бы 4 случая «не от голода». Тогда здесь появятся связи со временем, стрессом и сном из Garmin.")
@@ -540,7 +527,7 @@ fun PauseHub(onClose: () -> Unit, onPause: () -> Unit, onCoach: (String) -> Unit
             }
 
             if (stage != null) {
-                OutlinedButton(onClick = {
+                BigSecondary(if (reviewing) "Собираю неделю…" else "Разобрать неделю с коучем", color = Z.Calm, enabled = !reviewing) {
                     reviewing = true
                     scope.launch {
                         val msg = app.pause.reviewMessage()
@@ -548,8 +535,6 @@ fun PauseHub(onClose: () -> Unit, onPause: () -> Unit, onCoach: (String) -> Unit
                         reviewing = false
                         onCoach(msg)
                     }
-                }, Modifier.fillMaxWidth().height(52.dp), enabled = !reviewing, shape = RoundedCornerShape(18.dp)) {
-                    if (reviewing) CircularProgressIndicator(Modifier.size(18.dp)) else Text("Разобрать неделю с коучем")
                 }
             }
 
@@ -574,9 +559,7 @@ fun PauseHub(onClose: () -> Unit, onPause: () -> Unit, onCoach: (String) -> Unit
         AlertDialog(onDismissRequest = { addAlt = false }, title = { Text("Своя альтернатива") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField1("Что помогает", text, { text = it }, single = false)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Need.entries.forEach { n -> FilterChip(need == n, { need = n }, label = { Text(n.ru) }) }
-                }
+                BigChoice(Need.entries.map { it to it.ru }, { it == need }, Z.Calm) { need = it }
             }
         }, confirmButton = {
             TextButton(onClick = { app.pause.addAlt(text, need); addAlt = false }, enabled = text.isNotBlank()) { Text("Добавить") }
@@ -639,73 +622,5 @@ fun BentoTile(value: String, label: String, color: Color, modifier: Modifier = M
         Text(value, color = color, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp,
             style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = TNUM))
         Text(label, color = Z.Muted, fontSize = 12.sp, lineHeight = 15.sp)
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Главный экран и дневник
-
-/** Карточка на «Сегодня»: кнопка паузы + этап программы. */
-@Composable
-fun PauseHero(onPause: () -> Unit, onHub: () -> Unit) {
-    val app = LocalApp.current
-    val program by app.settings.pause.collectAsState()
-    val pauses by app.db.pause().since(today() - 6).collectAsState(initial = emptyList<PauseLog>())
-    val stage = Pause.stage(program.startDay, today())
-    val done = pauses.count { it.outcome != null && it.outcome != Outcome.HUNGRY.name }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Z.Surface)
-        .border(1.dp, Z.Calm.copy(alpha = 0.25f), RoundedCornerShape(28.dp))) {
-        AuroraBox(Modifier.fillMaxWidth(), strength = 0.22f) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stage?.let { if (it.week <= Pause.WEEKS) "НЕДЕЛЯ ${it.week} ИЗ ${Pause.WEEKS} · ${it.title.uppercase()}" else "ПАУЗА · ПОДДЕРЖКА" } ?: "ПАУЗА",
-                            color = Z.Calm, fontSize = 11.sp, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                        Text("Тянет к еде не от голода?", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 24.sp)
-                    }
-                    Breath(Modifier.size(44.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onPause, shape = RoundedCornerShape(18.dp), modifier = Modifier.height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Z.Calm, contentColor = Z.OnAccent)) {
-                        Text("Пауза · 10 мин", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold)
-                    }
-                    TextButton(onClick = onHub) {
-                        Text(if (stage == null) "Программа на 8 недель" else if (done > 0) "Пауз за неделю: $done" else "Моя программа", color = Z.Muted)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Плашка «почему ем» у записи в дневнике: нажал — выбрал из списка. */
-@Composable
-fun WhyTag(why: String?, onPick: (Why?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val w = Why.of(why)
-    Box {
-        Box(Modifier.clip(RoundedCornerShape(50))
-            .background(when { w == null -> Color.Transparent; w.emotional -> Z.Calm.copy(alpha = 0.16f); else -> Z.Mint.copy(alpha = 0.14f) })
-            .border(1.dp, if (w == null) Z.Line else Color.Transparent, RoundedCornerShape(50))
-            .clickable { open = true }.padding(horizontal = 10.dp, vertical = 4.dp)) {
-            Text(w?.short ?: "почему?", color = when { w == null -> Z.Faint; w.emotional -> Z.Calm; else -> Z.Mint }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
-        DropdownMenu(open, { open = false }) {
-            Why.entries.forEach { x -> DropdownMenuItem(text = { Text(x.ru) }, onClick = { onPick(x); open = false }) }
-            if (w != null) DropdownMenuItem(text = { Text("Убрать отметку", color = Z.Muted) }, onClick = { onPick(null); open = false })
-        }
-    }
-}
-
-/** Выбор «почему ем» в диалогах добавления еды. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun WhyChips(selected: Why?, onSelect: (Why?) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Почему ем", color = Z.Muted, fontSize = 12.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Why.entries.forEach { w -> FilterChip(selected == w, { onSelect(if (selected == w) null else w) }, label = { Text(w.short) }) }
-        }
     }
 }

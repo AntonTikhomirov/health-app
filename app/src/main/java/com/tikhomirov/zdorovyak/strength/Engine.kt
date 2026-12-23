@@ -235,6 +235,18 @@ object Engine {
         }
     }
 
+    /**
+     * Рабочий вес и повторы из подходов с разными весами: берём вес, с которым сделано больше всего подходов,
+     * при равенстве — последний. Разминочный подход или неудачная попытка потяжелее прогрессию не сбивают.
+     */
+    fun workingSets(sets: List<Pair<Double, Int>>): Pair<Double, List<Int>> {
+        if (sets.isEmpty()) return 0.0 to emptyList()
+        val counts = sets.groupingBy { it.first }.eachCount()
+        val max = counts.values.max()
+        val w = sets.last { counts[it.first] == max }.first
+        return w to sets.filter { it.first == w }.map { it.second }
+    }
+
     /** Вес, с которым выйдет [reps] повторов с запасом 2–3 (обратная формула Эпли). */
     fun weightForReps(e1rm: Double, reps: Int, rir: Double = Feel.NORMAL.rir): Double = e1rm / (1 + (reps + rir) / 30.0)
 

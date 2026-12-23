@@ -71,3 +71,7 @@ app/src/main/java/com/tikhomirov/zdorovyak/
 | Yandex SpeechKit API v1 | лучшее для русского | ≈1 600 ₸ (6 710 ₸ / 1 млн символов с НДС) |
 
 Распознавание речи — системное Google, бесплатно. Цены на 20.11.2026: aistudio.yandex.ru/ru/docs/speechkit/pricing; Google — cloud.google.com/text-to-speech/pricing.
+
+## Крупный интерфейс (0.9.0)
+
+Общие кнопки и поля — `ui/BigControls.kt`. Тренировка (`ui/WorkoutScreen.kt`) пишется в базу после каждого подхода: черновик — это `workout` с `finishedAt = NULL`, движок прогрессии запускается только при завершении (`TrainingRepo.finishDraft`). Ввод еды (`ui/FoodFlow.kt`) начинается с приёма, после записи `nutrition/MealRating.kt` сразу оценивает его по правилам на телефоне, без сети. Экранные тесты складывают снимки в `app/build/screens`.

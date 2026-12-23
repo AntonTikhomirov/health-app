@@ -148,6 +148,17 @@ class Settings(ctx: Context) {
         get() = plain.getInt("coach_mem_count", 0)
         set(v) = plain.edit().putInt("coach_mem_count", v).apply()
 
+    // ---------- Отдых между подходами: переживает засыпание экрана и перезапуск ----------
+
+    var restUntil: Long
+        get() = plain.getLong("rest_until", 0)
+        set(v) = plain.edit().putLong("rest_until", v).apply()
+
+    /** Упражнение, после подхода которого идёт отдых. */
+    var restExercise: String
+        get() = plain.getString("rest_exercise", "") ?: ""
+        set(v) = plain.edit().putString("rest_exercise", v).apply()
+
     // ---------- Проактивные подсказки коуча (coach/Nudges) ----------
 
     var nudgesEnabled: Boolean

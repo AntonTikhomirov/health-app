@@ -7,6 +7,8 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Transaction
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
@@ -59,7 +61,16 @@ interface FoodDao {
     suspend fun range(from: Long, to: Long): List<FoodEntry>
 
     @Insert suspend fun insert(e: FoodEntry): Long
+    @Update suspend fun update(e: FoodEntry)
     @Delete suspend fun delete(e: FoodEntry)
+
+    /** Сохранить приём пищи целиком после правки: новые строки, изменённые и убранные — одной транзакцией. */
+    @Transaction
+    suspend fun saveMeal(insert: List<FoodEntry>, update: List<FoodEntry>, delete: List<FoodEntry>) {
+        delete.forEach { delete(it) }
+        update.forEach { update(it) }
+        insert.forEach { insert(it) }
+    }
 
     @Query("SELECT * FROM food_item ORDER BY lastUsed DESC LIMIT 30")
     fun recentItems(): Flow<List<FoodItem>>
@@ -147,8 +158,44 @@ interface TrainingDao {
     @Query("SELECT * FROM exercise_feedback WHERE workoutId IN (:ids)")
     suspend fun feedbackForAll(ids: List<Long>): List<ExerciseFeedback>
 
-    @Query("DELETE FROM workout WHERE finishedAt IS NULL")
-    suspend fun dropUnfinished()
+    // ---------- Идущая тренировка (0.9.0): строка workout с finishedAt = NULL, подходы пишутся сразу ----------
+
+    @Query("SELECT * FROM workout WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun unfinishedNow(): WorkoutEntity?
+
+    @Query("SELECT * FROM workout WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    fun unfinished(): Flow<WorkoutEntity?>
+
+    @Query("SELECT s.* FROM set_log s JOIN workout w ON s.workoutId = w.id WHERE w.finishedAt IS NULL ORDER BY s.id")
+    fun unfinishedSets(): Flow<List<SetLog>>
+
+    @Query("DELETE FROM workout WHERE id = :id")
+    suspend fun deleteWorkout(id: Long)
+
+    @Query("DELETE FROM set_log WHERE workoutId = :w")
+    suspend fun deleteSetsOf(w: Long)
+
+    @Query("DELETE FROM exercise_feedback WHERE workoutId = :w")
+    suspend fun deleteFeedbackOf(w: Long)
+
+    @Query("DELETE FROM set_log WHERE workoutId = :w AND exerciseId = :ex AND setIndex = :i")
+    suspend fun deleteSet(w: Long, ex: String, i: Int)
+
+    @Query("DELETE FROM exercise_feedback WHERE workoutId = :w AND exerciseId = :ex")
+    suspend fun deleteFeedback(w: Long, ex: String)
+
+    /** Подход пишется сразу после подтверждения; исправление заменяет прежнюю запись того же подхода. */
+    @Transaction
+    suspend fun replaceSet(s: SetLog) {
+        deleteSet(s.workoutId, s.exerciseId, s.setIndex)
+        insertSet(s)
+    }
+
+    @Transaction
+    suspend fun replaceFeedback(f: ExerciseFeedback) {
+        deleteFeedback(f.workoutId, f.exerciseId)
+        insertFeedback(f)
+    }
 
     @Insert suspend fun insertSet(s: SetLog): Long
 

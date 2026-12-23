@@ -9,17 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,51 +26,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tikhomirov.zdorovyak.data.Measurement
-import com.tikhomirov.zdorovyak.data.WeightEntry
 import com.tikhomirov.zdorovyak.ui.theme.Z
 import kotlinx.coroutines.launch
 
 @Composable
-fun BodyScreen(modifier: Modifier, quick: Quick?, onOpenLabs: () -> Unit = {}, onPhotos: (PhotoMode) -> Unit = {}, consumeQuick: () -> Unit) {
+fun BodyScreen(modifier: Modifier, onWeight: () -> Unit, onMeasure: () -> Unit, onOpenLabs: () -> Unit, onPhotos: (PhotoMode) -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val profile by app.settings.profile.collectAsState()
     val weights by app.db.body().weights().collectAsState(initial = emptyList())
     val measurements by app.db.body().measurements().collectAsState(initial = emptyList())
-    var weightDialog by remember { mutableStateOf(false) }
-    var measureDialog by remember { mutableStateOf(false) }
+    var allWeights by remember { mutableStateOf(false) }
     val labReports by app.db.labs().reports().collectAsState(initial = emptyList())
     val labResults by app.db.labs().results().collectAsState(initial = emptyList())
 
-    LaunchedEffect(quick) { if (quick == Quick.WEIGHT) { weightDialog = true; consumeQuick() } }
 
     LazyColumn(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ZCard(accent = Z.Lime) {
-                CardHeader("Вес", Icons.Filled.MonitorWeight, Z.Lime) {
-                    Button(onClick = { weightDialog = true }) { Text("Записать") }
-                }
+            ZCard {
                 weights.firstOrNull()?.let { w ->
-                    Big("${w.weightKg.r1()} кг")
+                    Digits("%.1f".format(ru, w.weightKg), 72.sp)
+                    val month = weights.firstOrNull { it.day <= w.day - 28 }
+                    Text("кг, ${dayLabel(w.day).lowercase()}" + (month?.let { m ->
+                        val d = w.weightKg - m.weightKg
+                        ", за месяц ${if (d > 0) "+" else if (d < 0) "−" else ""}${kotlin.math.abs(d).r1()}"
+                    } ?: ""), color = Z.Muted, fontSize = 17.sp)
+                    Sparkline(weights.take(60).reversed().map { it.weightKg }, Z.Lime, Modifier.fillMaxWidth().height(90.dp))
                     val bmi = w.weightKg / Math.pow(profile.heightCm / 100.0, 2.0)
-                    Muted("ИМТ ${bmi.r1()}${profile.targetWeightKg?.let { t -> " · до цели ${(w.weightKg - t).r1()} кг" } ?: ""}")
-                    // Среднее за 7 записей сглаживает колебания воды
-                    if (weights.size >= 3) {
-                        val avg7 = weights.take(7).map { it.weightKg }.average()
-                        Muted("Среднее последних ${minOf(7, weights.size)} записей: ${avg7.r1()} кг")
-                    }
-                    Sparkline(weights.take(60).reversed().map { it.weightKg }, Z.Lime, Modifier.fillMaxWidth().height(80.dp))
-                } ?: Muted("Пока нет записей. Взвешивайтесь утром натощак — так тренд честнее.")
+                    Muted("ИМТ ${bmi.r1()}${profile.targetWeightKg?.let { t -> ", до цели ${(w.weightKg - t).r1()} кг" } ?: ""}" +
+                        // Среднее за 7 записей сглаживает колебания воды
+                        if (weights.size >= 3) ", среднее ${minOf(7, weights.size)} записей ${weights.take(7).map { it.weightKg }.average().r1()} кг" else "")
+                } ?: Muted("Пока нет записей. Взвешивайтесь утром натощак, так тренд честнее.")
+                BigButton("Записать вес", onClick = onWeight)
             }
         }
         item { BodyPhotosCard(onPhotos) }
         item {
             ZCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Замеры, см", fontWeight = FontWeight.SemiBold)
-                    OutlinedButton(onClick = { measureDialog = true }) { Text("Добавить") }
+                    CardHeader("Замеры, см", null, Z.Lime)
                 }
+                BigSecondary("Записать замеры", onClick = onMeasure)
                 if (measurements.isEmpty()) Muted("Талия — главный показатель, раз в 1–2 недели.")
                 measurements.take(6).forEach { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -89,23 +80,17 @@ fun BodyScreen(modifier: Modifier, quick: Quick?, onOpenLabs: () -> Unit = {}, o
             }
         }
         item {
-            ZCard(accent = Z.Blue) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Анализы", fontWeight = FontWeight.SemiBold)
-                    OutlinedButton(onClick = onOpenLabs) { Text(if (labReports.isEmpty()) "Загрузить" else "Открыть") }
-                }
-                val last = labReports.firstOrNull()
-                if (last == null) Muted("PDF из лаборатории → таблица с динамикой и разбор ИИ. Не диагноз, а подготовка к разговору с врачом.")
-                else {
-                    val rows = com.tikhomirov.zdorovyak.labs.LabTable.rows(labResults)
-                    val out = rows.filter { it.latest.flag == "H" || it.latest.flag == "L" }
-                    Muted("Последний: ${dayLabel(last.day)}${if (last.lab.isNotBlank()) " · ${last.lab}" else ""} · показателей ${rows.size}")
-                    if (out.isNotEmpty()) Text("Вне нормы: " + out.take(4).joinToString { it.name } + if (out.size > 4) " и ещё ${out.size - 4}" else "", color = Z.Orange, fontSize = 13.sp)
-                }
-            }
+            val last = labReports.firstOrNull()
+            val rows = com.tikhomirov.zdorovyak.labs.LabTable.rows(labResults)
+            val out = rows.filter { it.latest.flag == "H" || it.latest.flag == "L" }
+            BigRow("Анализы", icon = Icons.Filled.Science, accent = Z.Blue, sub = when {
+                last == null -> "Загрузить PDF или фото бланка"
+                else -> "${dayLabel(last.day)}, показателей ${rows.size}" +
+                    if (out.isNotEmpty()) "\nВне нормы: " + out.take(3).joinToString { it.name } + (if (out.size > 3) " и ещё ${out.size - 3}" else "") else ""
+            }, onClick = onOpenLabs)
         }
         item { SectionTitle("История веса") }
-        items(weights, key = { it.id }) { w ->
+        items(if (allWeights) weights else weights.take(7), key = { it.id }) { w ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(dayLabel(w.day), Modifier.weight(1f))
                 Text("${w.weightKg.r1()} кг", fontWeight = FontWeight.SemiBold)
@@ -113,53 +98,7 @@ fun BodyScreen(modifier: Modifier, quick: Quick?, onOpenLabs: () -> Unit = {}, o
                 IconButton(onClick = { scope.launch { app.db.body().deleteWeight(w) } }) { Icon(Icons.Filled.Delete, "Удалить", tint = Z.Muted) }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
-    }
-
-    if (weightDialog) {
-        var w by remember { mutableStateOf(weights.firstOrNull()?.weightKg?.r1() ?: "") }
-        var fat by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { weightDialog = false },
-            title = { Text("Вес сегодня") },
-            text = {
-                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumField("Вес, кг", w, { w = it })
-                    NumField("% жира (если есть)", fat, { fat = it })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    w.toDoubleOrNull()?.let { v ->
-                        scope.launch { app.db.body().insertWeight(WeightEntry(day = today(), weightKg = v, bodyFatPct = fat.toDoubleOrNull())) }
-                    }
-                    weightDialog = false
-                }) { Text("Сохранить") }
-            },
-            dismissButton = { TextButton(onClick = { weightDialog = false }) { Text("Отмена") } },
-        )
-    }
-    if (measureDialog) {
-        val f = remember { List(6) { mutableStateOf("") } }
-        val labels = listOf("Талия", "Грудь", "Бёдра", "Рука", "Бедро", "Шея")
-        AlertDialog(
-            onDismissRequest = { measureDialog = false },
-            title = { Text("Замеры, см") },
-            text = {
-                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    labels.forEachIndexed { i, l -> NumField(l, f[i].value, { f[i].value = it }) }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val v = f.map { it.value.toDoubleOrNull() }
-                    if (v.any { it != null }) scope.launch {
-                        app.db.body().insertMeasurement(Measurement(day = today(), waist = v[0], chest = v[1], hips = v[2], arm = v[3], thigh = v[4], neck = v[5]))
-                    }
-                    measureDialog = false
-                }) { Text("Сохранить") }
-            },
-            dismissButton = { TextButton(onClick = { measureDialog = false }) { Text("Отмена") } },
-        )
+        if (!allWeights && weights.size > 7) item { BigSecondary("Показать все: ${weights.size}") { allWeights = true } }
+        item { Spacer(Modifier.height(16.dp)) }
     }
 }
