@@ -13,15 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,13 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.horizontalScroll
 import com.tikhomirov.zdorovyak.ai.Msg
 import com.tikhomirov.zdorovyak.nutrition.Activity
 import com.tikhomirov.zdorovyak.nutrition.GoalMode
 import com.tikhomirov.zdorovyak.nutrition.Sex
-import com.tikhomirov.zdorovyak.ui.theme.Z
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -153,16 +142,13 @@ fun SettingsScreen(onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { save(); onClose() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
-            Text("Настройки", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { BigHeader("Настройки", { save(); onClose() }) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle("Claude API")
             TextField1("Ключ API (sk-ant-…)", key, { key = it }, password = true)
             TextField1("Модель", model, { model = it })
             Muted("Ключ хранится зашифрованно (Android Keystore) и уходит только на api.anthropic.com.")
-            OutlinedButton(enabled = !testing, onClick = {
+            ActionButton(enabled = !testing, onClick = {
                 save(); testing = true
                 scope.launch {
                     runCatching { app.claude.complete("Ответь одним словом.", listOf(Msg("user", "Скажи «работает»")), maxTokens = 20) }
@@ -187,27 +173,18 @@ fun SettingsScreen(onClose: () -> Unit) {
             Muted(runCatching { Activity.valueOf(activity).let { if (auto && actToTarget) it.baseHint else it.hint } }.getOrDefault(""))
 
             SectionTitle("Состав тела")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NumField("% жира", fatPct, { fatPct = it }, Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumField("Талия, см", waist, { waist = it }, Modifier.weight(1f))
                 NumField("Шея, см", neck, { neck = it }, Modifier.weight(1f))
             }
+            NumField("% жира, если знаете точно", fatPct, { fatPct = it }, Modifier.fillMaxWidth())
             Muted("% жира — если знаете точно (DEXA, калипер, биоимпеданс в клинике). Нет — посчитаем сами: по весам с % жира, " +
                 "по талии и шее (формула ВМС США, ±3–4 %) или только по талии (RFM, ±5 %). Талию мерить на уровне пупка, на выдохе; шею — под кадыком.")
             BodyCompCard(energy)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Нормы по сухой массе")
-                    Muted("Основной обмен по Кетчу–Макардлу (370 + 21,6 × сухая масса), белок от сухой массы, а не от веса с жиром")
-                }
-                Switch(checked = useLean, onCheckedChange = { useLean = it })
-            }
+            BigSwitch("Нормы по сухой массе", useLean, "Основной обмен по Кетчу–Макардлу (370 + 21,6 × сухая масса), белок от сухой массы, а не от веса с жиром") { useLean = it }
 
             SectionTitle("Нормы КБЖУ")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Считать автоматически", Modifier.weight(1f))
-                Switch(checked = auto, onCheckedChange = { auto = it })
-            }
+            BigSwitch("Считать автоматически", auto) { auto = it }
             if (auto) {
                 ChipRow(GoalMode.entries.map { it.name to it.title }, goalMode) { goalMode = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -215,13 +192,7 @@ fun SettingsScreen(onClose: () -> Unit) {
                     if (useLean && energy.leanKg != null) NumField("Белок, г/кг сух. массы", protLean, { protLean = it }, Modifier.weight(1f))
                     else NumField("Белок, г/кг", protPerKg, { protPerKg = it }, Modifier.weight(1f))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Прибавлять активность к норме")
-                        Muted("Силовые, работы по дому, тренировки Garmin: +ккал в тот же день, в углеводы")
-                    }
-                    Switch(checked = actToTarget, onCheckedChange = { actToTarget = it })
-                }
+                BigSwitch("Прибавлять активность к норме", actToTarget, "Силовые, работы по дому, тренировки Garmin: +ккал в тот же день, в углеводы") { actToTarget = it }
                 Muted("Базовая норма: ${profile.kcalTarget} ккал · Б ${profile.proteinTarget} · Ж ${profile.fatTarget} · У ${profile.carbsTarget}")
                 Muted("Старт — по формуле от тренда веса: Кетча–Макардла, если известен % жира, иначе Миффлина–Сан Жеора. Когда наберётся 10 полных дней питания и 4 взвешивания за 3 недели, расход раз в неделю уточняется по факту: сколько съели и как менялся вес. Безопасный темп похудения 0,5–0,7 % веса в неделю; белок 1,6–2 г/кг веса или 2–2,4 г/кг сухой массы для силовых после 40.")
                 if (energy.note.isNotBlank()) Muted(energy.note)
@@ -243,23 +214,16 @@ fun SettingsScreen(onClose: () -> Unit) {
             }
 
             SectionTitle("Подсказки коуча")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Присылать подсказки", Modifier.weight(1f))
-                Switch(checked = nudgesOn, onCheckedChange = { nudgesOn = it })
-            }
+            BigSwitch("Присылать подсказки", nudgesOn) { nudgesOn = it }
             Muted("Коуч сам замечает: больше или сильно меньше нормы, мало белка, пропуски тренировок, давно нет взвешивания — и хорошие недели тоже. Не чаще раза в день и 4 раз в неделю.")
             if (nudgesOn) {
                 Muted("Во сколько")
                 ChipRow(listOf(9, 13, 18, 19, 20, 21).map { it.toString() to "$it:00" }, nudgeHour.toString()) { nudgeHour = it.toInt() }
                 Muted("О чём")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    com.tikhomirov.zdorovyak.coach.NudgeGroup.entries.forEach { g ->
-                        FilterChip(selected = g.name !in nudgeMuted, onClick = {
-                            nudgeMuted = if (g.name in nudgeMuted) nudgeMuted - g.name else nudgeMuted + g.name
-                        }, label = { Text(g.ru) })
-                    }
+                BigChoice(com.tikhomirov.zdorovyak.coach.NudgeGroup.entries.map { it.name to it.ru }, { it !in nudgeMuted }) {
+                    nudgeMuted = if (it in nudgeMuted) nudgeMuted - it else nudgeMuted + it
                 }
-                OutlinedButton(enabled = !nudgeChecking, onClick = {
+                ActionButton(enabled = !nudgeChecking, onClick = {
                     save(); nudgeChecking = true
                     scope.launch {
                         val r = runCatching { app.nudges.runDaily() }
@@ -299,35 +263,32 @@ fun SettingsScreen(onClose: () -> Unit) {
                 ChipRow(listOf("voice" to "Если спросил голосом", "always" to "Всегда", "manual" to "Только по кнопке"), ttsWhen) { ttsWhen = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     NumField("Скорость", ttsSpeed, { ttsSpeed = it }, Modifier.weight(1f))
-                    OutlinedButton(onClick = {
+                    ActionButton(onClick = {
                         saveVoice()
                         app.speaker.speak("Привет, ${name.ifBlank { "Антон" }}. Так звучит голос коуча. Если нравится, оставляем.")
                     }) { Text("Послушать") }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Отправлять сразу после диктовки", Modifier.weight(1f))
-                Switch(checked = autoSend, onCheckedChange = { autoSend = it })
-            }
+            BigSwitch("Отправлять сразу после диктовки", autoSend) { autoSend = it }
 
             SectionTitle("Garmin Connect")
             Muted("Вход через неофициальный протокол мобильного приложения Garmin (как в python-библиотеке garminconnect). Пароль хранится зашифрованно и нужен только для входа; дальше работают токены. Garmin может сломать этот способ в любой момент.")
             if (loggedIn) {
                 Text("Подключено. Последняя синхронизация: ${app.settings.garminLastSync.takeIf { it > 0 }?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "не было"}")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = garminBusy == null, onClick = {
+                    ActionButton(enabled = garminBusy == null, onClick = {
                         garminBusy = "Синхронизация…"
                         scope.launch {
                             runCatching { app.garmin.sync(14) }.onSuccess(snack).onFailure { snack(it.message ?: "Ошибка") }
                             garminBusy = null
                         }
                     }) { Text("Синхронизировать 14 дней") }
-                    OutlinedButton(onClick = { app.garmin.logout(); loggedIn = false }) { Text("Выйти") }
+                    ActionButton(onClick = { app.garmin.logout(); loggedIn = false }) { Text("Выйти") }
                 }
             } else {
                 TextField1("E-mail Garmin", gEmail, { gEmail = it })
                 TextField1("Пароль", gPass, { gPass = it }, password = true)
-                Button(enabled = garminBusy == null && gEmail.isNotBlank() && gPass.isNotBlank(), onClick = {
+                ActionButton(enabled = garminBusy == null && gEmail.isNotBlank() && gPass.isNotBlank(), onClick = {
                     app.settings.garminEmail = gEmail; app.settings.garminPassword = gPass
                     garminBusy = "Вход…"
                     scope.launch {
@@ -347,7 +308,7 @@ fun SettingsScreen(onClose: () -> Unit) {
             garminBusy?.let { Muted(it) }
 
             Spacer(Modifier.height(8.dp))
-            Button(onClick = { save(); snack("Сохранено"); onClose() }, Modifier.fillMaxWidth()) { Text("Сохранить") }
+            BigButton("Сохранить") { save(); snack("Сохранено"); onClose() }
             Muted("Версия ${com.tikhomirov.zdorovyak.BuildConfig.VERSION_NAME} · данные хранятся только на телефоне")
             Spacer(Modifier.height(40.dp))
         }
@@ -366,11 +327,8 @@ fun SettingsScreen(onClose: () -> Unit) {
 }
 
 @Composable
-private fun ChipRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        options.forEach { (k, t) -> FilterChip(selected = selected == k, onClick = { onSelect(k) }, label = { Text(t) }) }
-    }
-}
+private fun ChipRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) =
+    BigChoice(options, { it == selected }, onSelect = onSelect)
 
 @Composable
 private fun BodyCompCard(energy: com.tikhomirov.zdorovyak.data.EnergyState) {

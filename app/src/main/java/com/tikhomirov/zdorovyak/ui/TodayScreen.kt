@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,14 +28,14 @@ import com.tikhomirov.zdorovyak.ui.theme.Z
 import com.tikhomirov.zdorovyak.ui.theme.Manrope
 import com.tikhomirov.zdorovyak.strength.CalDay
 import com.tikhomirov.zdorovyak.strength.DayStatus
-import com.tikhomirov.zdorovyak.strength.Schedule
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.foundation.background
@@ -51,7 +48,7 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: () -> Unit, onPhoto: () -> Unit = {},
-                onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}) {
+                onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}, onFood: () -> Unit = {}, onWeight: () -> Unit = {}) {
     val app = LocalApp.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -64,24 +61,69 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
     var syncing by remember { mutableStateOf(false) }
 
     val cal = rememberCalendar()
-    LaunchedEffect(program, cal?.todayDay?.status) { session = app.training.nextSession(profile) }
+    val draft by app.db.training().unfinished().collectAsState(initial = null)
+    LaunchedEffect(program, cal?.todayDay?.status, draft == null) { session = app.training.nextSession(profile) }
 
     var sheetDay by remember { mutableStateOf<CalDay?>(null) }
     val photos by app.db.body().photos().collectAsState(initial = null)
 
     val greet = when (LocalTime.now().hour) { in 5..11 -> "Доброе утро"; in 12..17 -> "Добрый день"; else -> "Добрый вечер" }
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // 0.7.0: шапка с живым «северным сиянием» — лайм и лаванда медленно плывут за приветствием
-        AuroraBox(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)), a = Z.Lime, b = Z.Calm, strength = 0.14f) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
-                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", ru)).uppercase(), color = Z.Lime, fontSize = 11.sp,
-                    fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                Text("$greet,\n${profile.name}", fontSize = 34.sp, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp,
-                    lineHeight = 38.sp)
-            }
+        ScreenTitle("$greet, ${profile.name}", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", ru)).replaceFirstChar { it.uppercase() })
+
+        ResumeCard(onContinue = onStartWorkout)
+
+        ZCard {
+            KcalLeft(food, rememberDayTarget(today()))
+            BigButton("Записать еду", onClick = onFood)
         }
 
-        PauseHero(onPause = onPause, onHub = onPauseHub)
+        // Силовая: одна кнопка в день тренировки, строка — в остальные дни
+        val s = session
+        val t = cal?.todayDay
+        when {
+            draft != null -> {}   // идёт тренировка — выше уже есть карточка «Продолжить»
+            program == null -> BigRow("Настроить силовые", icon = Icons.Filled.FitnessCenter, accent = Z.Orange,
+                sub = "Выбрать дни и инвентарь, программу составит ИИ") { onOpenTab(Tab.TRAINING) }
+            t?.status == DayStatus.TODAY && s != null -> {
+                BigButton("Начать тренировку", color = Z.Orange, onClick = onStartWorkout,
+                    sub = "День ${s.dayName}, упражнений ${s.items.count { it.skippedReason == null }}" + (if (s.calibration) ", прикидка" else "") + if (s.deload) ", разгрузка" else "")
+                BigSecondary("Перенести или пропустить") { sheetDay = t }
+            }
+            t?.status == DayStatus.DONE || t?.status == DayStatus.DONE_MANUAL || t?.status == DayStatus.REPLACED ->
+                BigRow("Тренировка сделана", icon = Icons.Filled.FitnessCenter, accent = Z.Lime,
+                    sub = cal.next?.let { "Следующая ${dayName(it.day)}${it.planDay?.let { p -> ", день $p" } ?: ""}" }) { sheetDay = t }
+            else -> BigRow(when (t?.status) {
+                DayStatus.SKIPPED -> "Сегодня пропуск"
+                DayStatus.EXCUSED -> "Сегодня без тренировки"
+                DayStatus.MOVED -> "Тренировка перенесена"
+                else -> "Сегодня отдых"
+            }, icon = Icons.Filled.FitnessCenter, accent = Z.Orange,
+                sub = cal?.next?.let { "Следующая ${dayName(it.day)}${it.planDay?.let { p -> ", день $p" } ?: ""}" }) { onOpenTab(Tab.TRAINING) }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            BigTile("Вес", weights.firstOrNull()?.let { "${it.weightKg.r1()} кг, ${dayLabel(it.day).lowercase()}" } ?: "Записей нет",
+                Modifier.weight(1f).fillMaxHeight(), Icons.Filled.MonitorWeight, Z.Lime, onWeight)
+            BigTile("Пауза", "Тянет к еде не от голода", Modifier.weight(1f).fillMaxHeight(), Icons.Filled.Spa, Z.Calm, onPause)
+        }
+        val stage = com.tikhomirov.zdorovyak.pause.Pause.stage(app.settings.pause.collectAsState().value.startDay, today())
+        BigSecondary(if (stage == null) "Программа «Пауза» на 8 недель" else "Моя программа «Пауза»", color = Z.Calm, onClick = onPauseHub)
+
+        // Подсказка коуча: последняя непрочитанная за 2 дня
+        val nudges by app.settings.nudges.collectAsState()
+        nudges.lastOrNull { !it.dismissed && it.day >= today() - 1 }?.let { n ->
+            val praise = n.kind == com.tikhomirov.zdorovyak.coach.NudgeKind.PRAISE.name
+            val c = if (praise) Z.Lime else Z.Protein
+            ZCard(accent = c) {
+                CardHeader(n.title, Icons.Filled.Psychology, c)
+                Text(n.text, color = Z.Text, fontSize = 15.sp, lineHeight = 21.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionButton(onClick = { scope.launch { app.nudges.toChat(n); onOpenTab(Tab.COACH) } }) { Text("Ответить коучу") }
+                    TextButton(onClick = { app.nudges.dismiss(n) }) { Text("Понятно") }
+                }
+            }
+        }
 
         // Пора сделать фото прогресса — тонкая плашка, а не карточка: это напоминание, а не раздел
         photos?.let { ph ->
@@ -95,82 +137,6 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
                     Text(if (last == null) "Сделайте первые фото прогресса" else "Пора обновить фото прогресса: ${today() - last} дн.",
                         Modifier.weight(1f), color = Z.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("Снять", color = Z.Protein, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-
-        // Подсказка коуча: последняя непрочитанная за 2 дня
-        val nudges by app.settings.nudges.collectAsState()
-        nudges.lastOrNull { !it.dismissed && it.day >= today() - 1 }?.let { n ->
-            val praise = n.kind == com.tikhomirov.zdorovyak.coach.NudgeKind.PRAISE.name
-            val c = if (praise) Z.Lime else Z.Protein
-            ZCard(accent = c) {
-                CardHeader(n.title, Icons.Filled.Psychology, c)
-                Text(n.text, color = Z.Text, fontSize = 15.sp, lineHeight = 21.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { scope.launch { app.nudges.toChat(n); onOpenTab(Tab.COACH) } }) { Text("Ответить коучу") }
-                    TextButton(onClick = { app.nudges.dismiss(n) }) { Text("Понятно") }
-                }
-            }
-        }
-
-        // Питание: кольца КБЖУ
-        ZCard(accent = Z.Lime, modifier = Modifier.clickable { onOpenTab(Tab.FOOD) }) {
-            CardHeader("Питание", Icons.Filled.Restaurant, Z.Lime) {
-                TextButton(onClick = { onOpenTab(Tab.FOOD) }) { Text("+ Еда") }
-            }
-            val dt = rememberDayTarget(today())
-            NutritionRings(
-                Macros(food.sumOf { it.kcal }, food.sumOf { it.protein }, food.sumOf { it.fat }, food.sumOf { it.carbs }),
-                dt.target,
-                compact = true,
-            )
-            ActivityBurnRow(dt)
-        }
-
-        // Тренировка: что по календарю сегодня
-        ZCard(accent = Z.Orange) {
-            CardHeader("Силовая", Icons.Filled.FitnessCenter, Z.Orange) {
-                cal?.let { c ->
-                    val total = Schedule.weekPlanTotal(c.days, Schedule.weekStart(c.today))
-                    Pill("неделя ${c.discipline.thisWeek.done}/$total", Z.Orange)
-                }
-            }
-            cal?.let { c -> WeekStrip(c, Schedule.weekStart(c.today), onWeek = null) { sheetDay = it } }
-            val s = session
-            val t = cal?.todayDay
-            when {
-                program == null -> {
-                    Muted("Программы пока нет. Выберите дни и инвентарь — ИИ соберёт план, движок посчитает веса.")
-                    OutlinedButton(onClick = { onOpenTab(Tab.TRAINING) }) { Text("Настроить") }
-                }
-                t?.status == DayStatus.DONE || t?.status == DayStatus.DONE_MANUAL || t?.status == DayStatus.REPLACED -> {
-                    Text("Сегодня сделано. Так держать.", color = Z.Lime, fontFamily = Manrope, fontWeight = FontWeight.Bold)
-                    cal.next?.let { Muted("Следующая — ${dayName(it.day)}${it.planDay?.let { p -> ", день $p" } ?: ""}.") }
-                    if (t.status == DayStatus.DONE) TextButton(onClick = { sheetDay = t }) { Text("Посмотреть запись") }
-                }
-                t?.status == DayStatus.TODAY && s != null -> {
-                    Text("Сегодня день ${s.dayName}${if (s.calibration) " · прикидка" else ""}${if (s.deload) " · разгрузка" else ""}",
-                        color = Z.Orange, fontFamily = Manrope, fontWeight = FontWeight.Bold)
-                    s.labourNote?.let { Muted(it) }
-                    s.items.forEach { it2 ->
-                        val w = if (it2.state.weightKg > 0) " · ${it2.state.weightKg.r1()} кг" else ""
-                        Muted("${it2.exercise.nameRu}: ${it2.sets}×${it2.state.targetReps}$w${it2.skippedReason?.let { r -> " (пропуск: $r)" } ?: ""}")
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onStartWorkout, colors = ButtonDefaults.buttonColors(containerColor = Z.Orange, contentColor = Z.OnAccent)) { Text("Начать") }
-                        OutlinedButton(onClick = { sheetDay = t }) { Text("Перенести / пропуск") }
-                    }
-                }
-                else -> {
-                    val n = cal?.next
-                    Text(when (t?.status) {
-                        DayStatus.SKIPPED -> "Сегодня пропуск."
-                        DayStatus.EXCUSED -> "Сегодня без тренировки — уважительная причина."
-                        DayStatus.MOVED -> "Тренировка перенесена."
-                        else -> "Сегодня день отдыха."
-                    }, fontFamily = Manrope, fontWeight = FontWeight.Bold)
-                    n?.let { Muted("Следующая — ${dayName(it.day)}${it.planDay?.let { p -> ", день $p" } ?: ""}. Восстановление — тоже часть тренировки.") }
                 }
             }
         }
@@ -200,25 +166,7 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
             }
         }
 
-        // Вес
-        ZCard(modifier = Modifier.clickable { onOpenTab(Tab.BODY) }) {
-            CardHeader("Вес", Icons.Filled.MonitorWeight, Z.Text) { weights.firstOrNull()?.let { Muted(dayLabel(it.day)) } }
-            if (weights.isEmpty()) Muted("Записей нет")
-            else {
-                Row {
-                    Big("${weights.first().weightKg.r1()} кг")
-                    val week = weights.firstOrNull { it.day <= weights.first().day - 7 }
-                    week?.let {
-                        val d = weights.first().weightKg - it.weightKg
-                        Spacer(Modifier.width(8.dp))
-                        Muted("${if (d >= 0) "+" else ""}${d.r1()} за неделю", Modifier.padding(top = 12.dp))
-                    }
-                }
-                Sparkline(weights.take(30).reversed().map { it.weightKg }, Z.Lime, Modifier.fillMaxWidth().height(48.dp))
-            }
-            profile.targetWeightKg?.let { Muted("Цель: ${it.r1()} кг") }
-        }
-        Spacer(Modifier.height(80.dp))
+        Spacer(Modifier.height(16.dp))
     }
     sheetDay?.let { d -> DaySheet(d, today(), onStartWorkout = onStartWorkout, onDismiss = { sheetDay = null }) }
 }

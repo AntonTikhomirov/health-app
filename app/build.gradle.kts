@@ -15,8 +15,8 @@ android {
         applicationId = "com.tikhomirov.zdorovyak"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
     }
     // Свой ключ подписи: APK с любой машины ставятся поверх друг друга без потери данных.
     // Ключ НЕ хранится в git: положите keystore/zdorovyak.jks и keystore/keystore.properties

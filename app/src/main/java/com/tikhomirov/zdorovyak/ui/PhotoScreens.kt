@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -52,13 +53,10 @@ import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,7 +88,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,12 +137,8 @@ fun BodyPhotosCard(onOpen: (PhotoMode) -> Unit) {
             Muted("Последние: ${dayLabel(last)}${if (days > 1) " · $days дн. назад" else ""} · всего сессий ${byDay.size}")
         }
         val due = BodyPhotos.due(last, profile.photoEveryDays)
-        Button(onClick = { onOpen(PhotoMode.CAPTURE) }, Modifier.fillMaxWidth(),
-            colors = if (due) ButtonDefaults.buttonColors(containerColor = Z.Protein, contentColor = Z.OnAccent)
-            else ButtonDefaults.buttonColors(containerColor = Z.Surface3, contentColor = Z.Text)) {
-            Icon(Icons.Filled.CameraAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-            Text(if (last == null) "Сделать первые фото" else if (due) "Пора: сделать фото" else "Сделать фото")
-        }
+        val label = if (last == null) "Сделать первые фото" else if (due) "Пора: сделать фото" else "Сделать фото"
+        if (due) BigButton(label, color = Z.Protein) { onOpen(PhotoMode.CAPTURE) } else BigSecondary(label) { onOpen(PhotoMode.CAPTURE) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Lock, null, tint = Z.Muted, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
             Muted("Только на телефоне: никуда не отправляются")
@@ -277,10 +270,10 @@ fun PhotoCaptureScreen(onClose: () -> Unit) {
                 color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(0, 5, 10, 15).forEach { t ->
-                    FilterChip(selected = timer == t, onClick = { timer = t }, label = { Text(if (t == 0) "Без таймера" else "$t с") },
+                    FilterChip(modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(18.dp), selected = timer == t, onClick = { timer = t }, label = { Text(if (t == 0) "Без таймера" else "$t с") },
                         colors = FilterChipDefaults.filterChipColors(labelColor = Color.White, selectedContainerColor = Z.Lime, selectedLabelColor = Z.OnAccent))
                 }
-                if (ghost != null) FilterChip(selected = ghostOn, onClick = { ghostOn = !ghostOn }, label = { Text("Прошлый снимок") },
+                if (ghost != null) FilterChip(modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(18.dp), selected = ghostOn, onClick = { ghostOn = !ghostOn }, label = { Text("Прошлый снимок") },
                     colors = FilterChipDefaults.filterChipColors(labelColor = Color.White, selectedContainerColor = Z.Lime, selectedLabelColor = Z.OnAccent))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -358,14 +351,14 @@ fun PhotoCompareScreen(onClose: () -> Unit, onCapture: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+            IconButton(onClick = onClose, Modifier.size(60.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", Modifier.size(28.dp)) }
             Text("Фото прогресса", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, modifier = Modifier.weight(1f))
             IconButton(onClick = onCapture) { Icon(Icons.Filled.CameraAlt, "Сделать фото", tint = Z.Lime) }
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pose.entries.forEach { p -> FilterChip(selected = pose == p, onClick = { pose = p }, label = { Text(p.ru) }) }
+                    Pose.entries.forEach { p -> FilterChip(modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(18.dp), selected = pose == p, onClick = { pose = p }, label = { Text(p.ru) }) }
                 }
             }
             if (days.isEmpty()) item { Muted("Фото этого ракурса пока нет.") }
@@ -441,7 +434,7 @@ private fun StatColumn(label: String, day: Long?, w: Double?, waist: Double?, mo
 @Composable
 private fun DayChips(days: List<Long>, selected: Long?, onSelect: (Long) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        days.forEach { d -> FilterChip(selected = d == selected, onClick = { onSelect(d) }, label = { Text(shortDate(d)) }) }
+        days.forEach { d -> FilterChip(modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(18.dp), selected = d == selected, onClick = { onSelect(d) }, label = { Text(shortDate(d)) }) }
     }
 }
 

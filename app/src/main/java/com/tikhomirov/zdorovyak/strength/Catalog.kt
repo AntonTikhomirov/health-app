@@ -23,7 +23,10 @@ data class Exercise(
     val harder: String? = null,
     val joints: Set<Joint> = emptySet(),
     val cue: String = "",
-)
+) {
+    /** Планки меряются секундами. В базе «повтор» такого упражнения = 5 секунд удержания (так считает движок). */
+    val timed: Boolean get() = id == "plank" || id == "side_plank"
+}
 
 /** Инвентарь человека. Без конкретных весов и шага прогрессию не посчитать. */
 @Serializable
@@ -80,6 +83,13 @@ data class Inventory(
         if (machines) add("тренажёры/блоки, шаг ${fmt(machineStep)} кг")
     }.joinToString("; ").ifEmpty { "только вес тела" }
 }
+
+/** Секунд удержания в одном «повторе» планки. */
+const val SEC_PER_REP = 5
+
+/** Повторы для человека: «10» или «50 с» для планок. */
+fun repsText(exerciseId: String, reps: Int): String =
+    if (Catalog[exerciseId]?.timed == true) "${reps * SEC_PER_REP} с" else "$reps"
 
 fun fmt(d: Double): String = if (d % 1.0 == 0.0) d.toInt().toString() else "%.1f".format(d).replace(',', '.')
 
@@ -182,7 +192,7 @@ object Catalog {
         Exercise("lat_pulldown", "Тяга верхнего блока", Pattern.PULL_V, listOf(Muscle.BACK, Muscle.BICEPS), eq(Equipment.MACHINES), Load.MACHINE, true),
         // Кор
         Exercise("plank", "Планка (сек)", Pattern.CORE, listOf(Muscle.CORE), emptySet(), Load.BODYWEIGHT, false,
-            harder = "dead_bug", cue = "Повторы = секунды удержания / 5"),
+            harder = "dead_bug", cue = "Тело прямое, живот напряжён, дышите ровно"),
         Exercise("dead_bug", "«Мёртвый жук»", Pattern.CORE, listOf(Muscle.CORE), emptySet(), Load.BODYWEIGHT, false, easier = "plank"),
         Exercise("side_plank", "Боковая планка (сек)", Pattern.CORE, listOf(Muscle.CORE), emptySet(), Load.BODYWEIGHT, false),
         Exercise("bird_dog", "«Птица-собака»", Pattern.CORE, listOf(Muscle.CORE, Muscle.BACK), emptySet(), Load.BODYWEIGHT, false),

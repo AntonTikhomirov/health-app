@@ -16,9 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import android.Manifest
 import android.app.Activity
@@ -46,20 +44,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tikhomirov.zdorovyak.ui.theme.Z
 import kotlinx.coroutines.launch
 
+private const val PAUSE = "Сделать паузу"
+private val prompts = listOf("Разбери мой день", "Что съесть на ужин?", PAUSE, "Как идёт неделя?")
+
 @Composable
-fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () -> Unit = {}, onPauseHub: () -> Unit = {}) {
+fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () -> Unit = {}, onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}) {
     val app = LocalApp.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
     val messages by app.db.chat().all().collectAsState(initial = emptyList())
-    var input by remember { mutableStateOf("") }
+    var input by rememberSaveable { mutableStateOf("") }
     var thinking by remember { mutableStateOf(false) }
+    var typing by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
     var memoryOpen by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -130,15 +137,14 @@ fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () 
     Column(modifier.imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { memoryOpen = true }) { Text("Что коуч помнит") }
-            TextButton(onClick = onPauseHub) { Text("Пауза", color = Z.Calm) }
             if (speaking != null) TextButton(onClick = { app.speaker.stop() }) { Text("Остановить голос") }
-            TextButton(onClick = { confirmClear = true }) { Text("Очистить чат") }
+            if (speaking == null) TextButton(onClick = { confirmClear = true }) { Text("Очистить чат") }
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (messages.isEmpty()) item {
                 ZCard {
                     Text("Здесь можно разобрать что угодно: срыв в питании, нет сил на тренировку, тревога, плохой сон. Коуч видит ваши данные из приложения, анализы и помнит прошлые разговоры.")
-                    Muted("Можно говорить голосом: кнопка микрофона справа внизу. Ответ на голосовой вопрос коуч зачитает вслух (настраивается в Настройках → Голос коуча).")
+                    Muted("Можно говорить голосом: большая кнопка «Сказать». Ответ на голосовой вопрос коуч зачитает вслух (настраивается в Настройках → Голос коуча).")
                     Muted("Это не замена психотерапевту и врачу. В кризисе: телефон психологической помощи 1303 (Алматы, круглосуточно), экстренно 112.")
                 }
             }
@@ -146,10 +152,10 @@ fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () 
                 val mine = m.role == "user"
                 Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                     Column(
-                        Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (mine) Z.Lime.copy(alpha = 0.18f) else Z.Surface).padding(12.dp),
+                        Modifier.widthIn(max = 330.dp).clip(RoundedCornerShape(24.dp))
+                            .background(if (mine) Z.Lime.copy(alpha = 0.18f) else Z.Surface).padding(16.dp),
                     ) {
-                        Text(m.content, fontSize = 15.sp)
+                        Text(m.content, fontSize = 17.sp, lineHeight = 24.sp)
                         if (!mine && app.settings.ttsEngine != "off") {
                             val playing = speaking == m.id
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -164,18 +170,29 @@ fun CoachScreen(modifier: Modifier, pending: String? = null, consumePending: () 
             }
             if (thinking) item { Muted("Коуч думает…") }
         }
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f),
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!typing && !listening && input.isBlank()) prompts.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { p ->
+                        BigSecondary(p, Modifier.weight(1f), color = if (p == PAUSE) Z.Calm else Z.Text, enabled = !thinking) { if (p == PAUSE) onPause() else send(p, byVoice = false) }
+                    }
+                }
+            }
+            if (typing || listening || input.isNotBlank()) OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().focusRequester(focus),
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp), shape = RoundedCornerShape(22.dp), colors = fieldColors(),
                 placeholder = { Text(if (listening) "Говорите…" else "Напишите или надиктуйте…") }, maxLines = 5)
-            IconButton(enabled = !thinking, onClick = {
-                if (listening) { voice.finish() }
-                else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startListening()
-                else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-            }) { Icon(if (listening) Icons.Filled.Stop else Icons.Filled.Mic, if (listening) "Закончить диктовку" else "Диктовать", tint = if (listening) Z.Red else Z.Lime) }
-            IconButton(enabled = input.isNotBlank() && !thinking && !listening, onClick = { send(input.trim(), byVoice = false) }) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Отправить", tint = Z.Lime)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BigButton(if (listening) "Закончить" else "Сказать", Modifier.weight(1.8f), color = if (listening) Z.Red else Z.Lime, enabled = !thinking) {
+                    if (listening) voice.finish()
+                    else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startListening()
+                    else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+                if (input.isNotBlank() && !listening) BigSecondary("Отправить", Modifier.weight(1f).heightIn(min = 80.dp), color = Z.Lime, enabled = !thinking) {
+                    typing = false; send(input.trim(), byVoice = false)
+                } else BigSecondary(if (typing) "Скрыть" else "Текст", Modifier.weight(1f).heightIn(min = 80.dp), enabled = !listening) { typing = !typing }
             }
         }
+        LaunchedEffect(typing) { if (typing) runCatching { focus.requestFocus() } }
     }
 
     if (memoryOpen) {
