@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tikhomirov.zdorovyak.App
+import com.tikhomirov.zdorovyak.vitals.BpSlot
 import com.tikhomirov.zdorovyak.ui.theme.Z
 import com.tikhomirov.zdorovyak.ui.theme.Manrope
 import androidx.compose.foundation.background
@@ -77,7 +78,7 @@ enum class Tab(val title: String, val icon: ImageVector) {
 }
 
 /** Экраны ввода поверх вкладок (0.9.0): вместо окошек с мелкими полями. */
-enum class Entry { FOOD, WEIGHT, MEASURE, OTHER_ACTIVITY }
+enum class Entry { FOOD, WEIGHT, MEASURE, OTHER_ACTIVITY, BP, GLUCOSE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +95,12 @@ fun AppRoot(app: App) {
     var foodDay by rememberSaveable { mutableStateOf(today()) }
     var foodMeal by rememberSaveable { mutableStateOf<String?>(null) }   // открыть уже записанный приём
     fun food(day: Long, meal: String? = null) { foodDay = day; foodMeal = meal; entry = Entry.FOOD }
+    // Давление и сахар: дневник и ввод за выбранный день (из дневника можно дописать пропущенное)
+    var vitalsOpen by rememberSaveable { mutableStateOf(false) }
+    var vitalsDay by rememberSaveable { mutableStateOf(today()) }
+    var bpSlot by rememberSaveable { mutableStateOf(BpSlot.AM) }
+    fun bp(day: Long, slot: BpSlot) { vitalsDay = day; bpSlot = slot; entry = Entry.BP }
+    fun glucose(day: Long) { vitalsDay = day; entry = Entry.GLUCOSE }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val showSnack: (String) -> Unit = { msg -> scope.launch { snack.showSnackbar(msg) } }
@@ -156,7 +163,13 @@ fun AppRoot(app: App) {
                 Entry.WEIGHT -> WeightScreen(close)
                 Entry.MEASURE -> MeasureScreen(close)
                 Entry.OTHER_ACTIVITY -> OtherActivityScreen(close)
+                Entry.BP -> BpScreen(vitalsDay, bpSlot, close)
+                Entry.GLUCOSE -> GlucoseScreen(vitalsDay, close)
             }
+            return
+        }
+        if (vitalsOpen) {   // после entry: закрыв ввод, возвращаемся в дневник
+            VitalsScreen(onClose = { vitalsOpen = false }, onBp = ::bp, onGlucose = ::glucose)
             return
         }
         // Фон: тёмный, с едва заметным свечением цвета текущей вкладки в левом верхнем углу
@@ -183,11 +196,12 @@ fun AppRoot(app: App) {
             val m = Modifier.padding(pad).fillMaxSize()
             when (tab) {
                 Tab.TODAY -> TodayScreen(m, onOpenTab = { tab = it }, onStartWorkout = { workoutOpen = true }, onPhoto = { photoMode = PhotoMode.CAPTURE },
-                    onPause = { pauseOpen = true }, onPauseHub = { pauseHubOpen = true }, onFood = { food(today()) }, onWeight = { entry = Entry.WEIGHT })
+                    onPause = { pauseOpen = true }, onPauseHub = { pauseHubOpen = true }, onFood = { food(today()) }, onWeight = { entry = Entry.WEIGHT },
+                    onBp = ::bp, onGlucose = ::glucose, onVitals = { vitalsOpen = true })
                 Tab.FOOD -> NutritionScreen(m, foodDay, onDay = { foodDay = it }, onAdd = { food(foodDay) }, onMeal = { food(foodDay, it) })
                 Tab.TRAINING -> TrainingScreen(m, onStartWorkout = { workoutOpen = true }, onOther = { entry = Entry.OTHER_ACTIVITY })
                 Tab.BODY -> BodyScreen(m, onWeight = { entry = Entry.WEIGHT }, onMeasure = { entry = Entry.MEASURE },
-                    onOpenLabs = { labsOpen = true }, onPhotos = { photoMode = it })
+                    onOpenLabs = { labsOpen = true }, onPhotos = { photoMode = it }, onOpenVitals = { vitalsOpen = true })
                 Tab.COACH -> CoachScreen(m, coachPending, consumePending = { coachPending = null }, onPause = { pauseOpen = true }, onPauseHub = { pauseHubOpen = true })
             }
         }

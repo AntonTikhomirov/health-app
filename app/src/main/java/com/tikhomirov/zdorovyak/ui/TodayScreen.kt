@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tikhomirov.zdorovyak.strength.SessionPlan
 import com.tikhomirov.zdorovyak.ui.theme.Z
+import com.tikhomirov.zdorovyak.vitals.BpSlot
 import com.tikhomirov.zdorovyak.ui.theme.Manrope
 import com.tikhomirov.zdorovyak.strength.CalDay
 import com.tikhomirov.zdorovyak.strength.DayStatus
@@ -48,7 +49,8 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: () -> Unit, onPhoto: () -> Unit = {},
-                onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}, onFood: () -> Unit = {}, onWeight: () -> Unit = {}) {
+                onPause: () -> Unit = {}, onPauseHub: () -> Unit = {}, onFood: () -> Unit = {}, onWeight: () -> Unit = {},
+                onBp: (Long, BpSlot) -> Unit = { _, _ -> }, onGlucose: (Long) -> Unit = {}, onVitals: () -> Unit = {}) {
     val app = LocalApp.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -77,6 +79,8 @@ fun TodayScreen(modifier: Modifier, onOpenTab: (Tab) -> Unit, onStartWorkout: ()
             KcalLeft(food, rememberDayTarget(today()))
             BigButton("Записать еду", onClick = onFood)
         }
+
+        VitalsTodayCard(onBp, onGlucose, onVitals)
 
         // Силовая: одна кнопка в день тренировки, строка — в остальные дни
         val s = session

@@ -30,7 +30,7 @@ import com.tikhomirov.zdorovyak.ui.theme.Z
 import kotlinx.coroutines.launch
 
 @Composable
-fun BodyScreen(modifier: Modifier, onWeight: () -> Unit, onMeasure: () -> Unit, onOpenLabs: () -> Unit, onPhotos: (PhotoMode) -> Unit) {
+fun BodyScreen(modifier: Modifier, onWeight: () -> Unit, onMeasure: () -> Unit, onOpenLabs: () -> Unit, onPhotos: (PhotoMode) -> Unit, onOpenVitals: () -> Unit = {}) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val profile by app.settings.profile.collectAsState()
@@ -60,6 +60,7 @@ fun BodyScreen(modifier: Modifier, onWeight: () -> Unit, onMeasure: () -> Unit, 
                 BigButton("Записать вес", onClick = onWeight)
             }
         }
+        item { VitalsRow(onOpenVitals) }
         item { BodyPhotosCard(onPhotos) }
         item {
             ZCard {
