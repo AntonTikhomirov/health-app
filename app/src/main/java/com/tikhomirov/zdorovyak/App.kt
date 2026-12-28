@@ -43,6 +43,7 @@ class App : Application() {
         runCatching { com.tikhomirov.zdorovyak.garmin.GarminSyncWorker.schedule(this) }
         runCatching { com.tikhomirov.zdorovyak.strength.TrainingReminder.schedule(this, settings.profile.value.remindHour) }
         runCatching { com.tikhomirov.zdorovyak.coach.NudgeWorker.schedule(this, settings.nudgesEnabled, settings.nudgeHour) }
+        runCatching { com.tikhomirov.zdorovyak.vitals.VitalsReminder.scheduleAll(this, settings) }
         runCatching { com.tikhomirov.zdorovyak.body.PhotoReminder.schedule(this, settings.profile.value.photoEveryDays) }
     }
 }
