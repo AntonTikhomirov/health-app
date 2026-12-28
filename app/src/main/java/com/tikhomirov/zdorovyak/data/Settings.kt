@@ -28,6 +28,12 @@ data class Profile(
     val goalMode: String = "LOSE",
     val rateKgPerWeek: Double = 0.5,
     val proteinPerKg: Double = 1.8,
+    /** % жира, введённый вручную (DEXA, калипер, клиника). null — оценим по весам или замерам (nutrition/BodyComp). */
+    val bodyFatPct: Double? = null,
+    /** Считать нормы по сухой массе (Katch-McArdle, белок от LBM), когда % жира известен. */
+    val useLeanMass: Boolean = true,
+    /** Белок на кг сухой массы — работает, когда % жира известен. */
+    val proteinPerKgLean: Double = 2.2,
     val autoTargets: Boolean = true,
     /** Прибавлять к норме дня расход на тренировки и работы (nutrition/ActivityBurn). */
     val activityToTarget: Boolean = true,
@@ -57,6 +63,12 @@ data class EnergyState(
     val formulaTdee: Double? = null,
     /** true — tdee посчитан без тренировок (они прибавляются к норме в свой день). */
     val baseMode: Boolean = false,
+    /** Состав тела на момент последнего пересчёта (nutrition/BodyComp); null — неизвестен. */
+    val fatPct: Double? = null,
+    val leanKg: Double? = null,
+    /** Имя BodyComp.Source или пусто. */
+    val fatSource: String = "",
+    val bmr: Double? = null,
 )
 
 /**
@@ -136,6 +148,17 @@ class Settings(ctx: Context) {
         get() = plain.getInt("coach_mem_count", 0)
         set(v) = plain.edit().putInt("coach_mem_count", v).apply()
 
+    // ---------- Отдых между подходами: переживает засыпание экрана и перезапуск ----------
+
+    var restUntil: Long
+        get() = plain.getLong("rest_until", 0)
+        set(v) = plain.edit().putLong("rest_until", v).apply()
+
+    /** Упражнение, после подхода которого идёт отдых. */
+    var restExercise: String
+        get() = plain.getString("rest_exercise", "") ?: ""
+        set(v) = plain.edit().putString("rest_exercise", v).apply()
+
     // ---------- Проактивные подсказки коуча (coach/Nudges) ----------
 
     var nudgesEnabled: Boolean
@@ -162,6 +185,27 @@ class Settings(ctx: Context) {
         val l = list.takeLast(40)
         plain.edit().putString("nudge_log", json.encodeToString(l)).apply()
         _nudges.value = l
+    }
+
+    // ---------- Давление и сахар (vitals/) ----------
+
+    /** Час утреннего напоминания (давление и сахар); -1 — выключено. */
+    var vitalsAmHour: Int
+        get() = plain.getInt("vitals_am_hour", 8)
+        set(v) = plain.edit().putInt("vitals_am_hour", v.coerceIn(-1, 23)).apply()
+
+    /** Час вечернего напоминания (давление); -1 — выключено. */
+    var vitalsPmHour: Int
+        get() = plain.getInt("vitals_pm_hour", 21)
+        set(v) = plain.edit().putInt("vitals_pm_hour", v.coerceIn(-1, 23)).apply()
+
+    private val _glucoseWholeBlood = MutableStateFlow(plain.getBoolean("glucose_whole_blood", false))
+    /** Глюкометр откалиброван по цельной крови, а не по плазме: пороги ниже. */
+    val glucoseWholeBlood: StateFlow<Boolean> = _glucoseWholeBlood
+
+    fun saveGlucoseWholeBlood(v: Boolean) {
+        plain.edit().putBoolean("glucose_whole_blood", v).apply()
+        _glucoseWholeBlood.value = v
     }
 
     // ---------- «Пауза»: работа с заеданием (pause/) ----------

@@ -1,121 +1,106 @@
 package com.tikhomirov.zdorovyak.ui
 
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import com.tikhomirov.zdorovyak.MainActivity
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Прокликивает приложение без телефона: все вкладки, составление программы без ИИ,
- * полную тренировку-прикидку с сохранением, коуч, настройки.
+ * полную тренировку-прикидку с сохранением, коуч, анализы, настройки. По дороге снимает экраны в build/screens.
  * Диалоги с полями ввода здесь не открываем: в Robolectric они не «засыпают» (проблема среды, не приложения).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "w393dp-h873dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w393dp-h873dp-xhdpi")
 class SmokeTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
-    private fun tab(name: String) = rule.onNode(hasContentDescription(name), useUnmergedTree = true).performClick()
-    private fun hasVerticalRange() = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-    private fun has(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    @Test fun clickThroughApp() {
-        rule.onNodeWithText("Здоровяк").assertExists()
-        rule.onNodeWithText("Начать тренировку").assertDoesNotExist()
+    @Test fun clickThroughApp() = with(rule) {
+        onNodeWithText("Здоровяк").assertExists()
+        shot("01-today-empty")
+        tab("Тело"); onNodeWithText("Записать вес").assertExists()
+        tap("Записать вес"); await("80,0"); shot("02-weight"); tap("+1"); tap("Сохранить"); await("Записать вес")
+        tab("Еда"); onNodeWithText("Записать еду").assertExists()
 
-        tab("Тело"); rule.onNodeWithText("Записать").assertExists()
-        tab("Питание"); rule.onNodeWithText("Фото").assertExists(); rule.onNodeWithText("Сказать").assertExists()
-
-        // Тренировки: экран настройки → базовый план (ключа Claude нет)
-        tab("Тренировки")
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Составить программу"))
-        rule.onNodeWithText("Составить программу").performClick()
-        // Календарь сверху: расписание по умолчанию Пн-Ср-Пт, плитки дисциплины; программа ниже
-        // Без ключа Claude собирается базовый план, экран настройки показывает почему — закрываем
-        rule.waitUntil(15_000) { has("Ключ Claude не задан — использую базовый план.") }
+        // Силовые: экран настройки → базовый план (ключа Claude нет)
+        tab("Силовые"); await("Настройка силовой программы"); shot("03-setup")
+        scrollTo("Составить программу"); tap("Составить программу")
+        await("Ключ Claude не задан — использую базовый план.")
         // Ждём, пока план сохранится (снэкбар), иначе «Закрыть» успевает раньше записи в базу и экран остаётся пустым
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Собран базовый план (без ИИ)").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Закрыть"))
-        rule.onNodeWithText("Закрыть").performSemanticsAction(SemanticsActions.OnClick)  // снэкбар может лежать поверх кнопки
-        rule.waitUntil(15_000) { has("Дни: Пн-Ср-Пт") }
-        rule.onNodeWithText("на этой неделе").assertExists()
-        rule.waitUntil(15_000) { runCatching { rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Пересобрать")) }.isSuccess }
-        rule.onNodeWithText("базовая").assertExists()
+        await("Собран базовый план (без ИИ)")
+        scrollTo("Закрыть"); tap("Закрыть")
+        await("Дни: Пн-Ср-Пт")
+        shot("04-training")
+        waitUntil(15_000) { has("Начать тренировку") || has("Тренировка вне плана") }
+        scrollTo("на этой неделе"); scrollTo("базовая"); scrollTo("Прочая активность")
+        tap("Прочая активность"); await("Насколько тяжело"); shot("05-other"); desc("Назад")
+        await("Дни: Пн-Ср-Пт")
 
-        // Тренировка-прикидка: оценить все упражнения «Нормально» и завершить
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Тренировка вне плана"))
-        rule.onNodeWithText("Тренировка вне плана").performClick()
-        rule.waitUntil(10_000) { has("Нормально") }
-        for (i in 0..12) {
-            runCatching { rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToIndex(i) }
-            val n = rule.onAllNodesWithText("Нормально").fetchSemanticsNodes().size
-            for (j in 0 until n) runCatching { rule.onAllNodesWithText("Нормально")[j].performSemanticsAction(SemanticsActions.OnClick) }
+        // Тренировка-прикидка целиком: подход за подходом, оценка «Нормально»
+        waitUntil(15_000) { has("Начать тренировку") || has("Тренировка вне плана") }
+        tap(if (has("Начать тренировку")) "Начать тренировку" else "Тренировка вне плана")
+        await("Записи пока нет. Каждый подход сохранится сразу."); shot("06-workout-list")
+        tap("Начать тренировку")
+        var sets = 0; var rated = 0
+        while (!has("Завершить тренировку")) {
+            check(sets < 40)
+            waitUntil(15_000) { onAllNodesWithTextStart("Записать подход") || has("Как далось?") || has("Завершить тренировку") }
+            when {
+                has("Как далось?") -> { if (rated == 0) shot("09-feel"); tap("Нормально"); rated++; waitUntil(15_000) { !has("Как далось?") } }
+                onAllNodesWithTextStart("Записать подход") -> {
+                    if (sets == 0) {
+                        shot("07-set"); desc("Больше вес")
+                    }
+                    sets++
+                    tap("Записать подход", substring = true)
+                    waitUntil(15_000) { has("Отдых") || has("Как далось?") }
+                    if (has("Отдых")) { if (sets == 1) shot("08-rest"); tap("Начать раньше") }
+                }
+            }
         }
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Завершить тренировку"))
-        rule.onNodeWithText("Завершить тренировку").performClick()
-        rule.waitUntil(10_000) { has("Готово. Что дальше") }
-        rule.onAllNodesWithText("Вес подтверждён", substring = true).onFirst().assertExists()
-        rule.onNodeWithText("OK").performClick()
+        shot("10-workout-list-done")
+        tap("Завершить тренировку"); await("ЧТО ДАЛЬШЕ"); shot("11-done")
+        scrollTo("Вес подтверждён", substring = true)
+        tap("Закрыть")
 
-        // История появилась
-        // история приходит из Room асинхронно — ждём, пока строка появится в списке
-        rule.waitUntil(10_000) { runCatching { rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("упр. · ", substring = true)) }.isSuccess }
-        // Дневник: запись открывается, видны подходы и выводы движка
-        rule.onAllNodesWithText("упр. · ", substring = true).onFirst().performClick()
-        rule.waitUntil(10_000) { has("ЧТО ИЗМЕНИЛОСЬ НА СЛЕДУЮЩИЙ РАЗ") }
-        rule.onAllNodesWithText("Вес подтверждён", substring = true).onFirst().assertExists()
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.waitForIdle()
+        // Дневник: запись открывается, видны подходы и выводы движка (история приходит из Room асинхронно)
+        scrollTo("упр. · ", substring = true); tap("упр. · ", substring = true)
+        await("ЧТО ИЗМЕНИЛОСЬ НА СЛЕДУЮЩИЙ РАЗ")
+        runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+        waitForIdle()
 
         // Коуч
-        tab("Коуч")
-        rule.onNodeWithText("Что коуч помнит").assertExists()
-        rule.onNodeWithText("Напишите или надиктуйте…").performTextInput("Привет")
-        rule.onNodeWithContentDescription("Диктовать").assertExists()
+        tab("Коуч"); shot("12-coach")
+        onNodeWithText("Что коуч помнит").assertExists(); onNodeWithText("Разбери мой день").assertExists()
+        tap("Текст")
+        onNodeWithText("Напишите или надиктуйте…").performTextInput("Привет"); await("Отправить")
 
         // Анализы: из «Тела» открывается отдельный экран
-        tab("Тело")
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Анализы"))
-        rule.onNodeWithText("Загрузить").performClick()
-        rule.waitUntil(5_000) { has("PDF или фото") }
-        rule.onNodeWithText("Не диагноз", substring = true).assertExists()
-        tab("Назад")
-        rule.waitUntil(5_000) { has("Вес") }
+        tab("Тело"); shot("13-body")
+        scrollTo("Анализы"); tap("Анализы")
+        await("PDF или фото"); onNodeWithText("Не диагноз", substring = true).assertExists(); shot("14-labs")
+        desc("Назад"); await("Записать вес")
 
-        // Сегодня: тренировка уже записана — календарь показывает «сделано»; кольца КБЖУ на месте
-        tab("Сегодня")
-        rule.waitUntil(5_000) { has("Сегодня сделано. Так держать.") }
-        rule.onNodeWithText("из 2200 ккал", substring = true).assertExists()
-        tab("Быстрый ввод")
-        rule.waitUntil(5_000) { has("Еда по фото") }
-        rule.onNodeWithText("Написать коучу").performSemanticsAction(SemanticsActions.OnClick)
-        rule.waitUntil(5_000) { has("Что коуч помнит") }
+        // Сегодня: тренировка уже записана
+        tab("Сегодня"); await("Тренировка сделана"); shot("15-today")
+        onNodeWithText("ккал осталось из", substring = true).assertExists()
 
         // Настройки
-        tab("Настройки")
-        rule.onNodeWithText("CLAUDE API").assertExists()
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("ГОЛОС КОУЧА"))
-        rule.onNodeWithText("Google на телефоне").assertExists()
-        rule.onNode(hasScrollAction() and hasVerticalRange()).performScrollToNode(hasText("Войти в Garmin"))
-        tab("Назад")
-        rule.onNodeWithText("Здоровяк").assertDoesNotExist()
+        desc("Настройки"); shot("16-settings")
+        onNodeWithText("CLAUDE API").assertExists()
+        scrollTo("СОСТАВ ТЕЛА"); onNodeWithText("Нормы по сухой массе").assertExists(); shot("17-settings-body")
+        scrollTo("ГОЛОС КОУЧА"); onNodeWithText("Google на телефоне").assertExists()
+        scrollTo("Войти в Garmin")
+        desc("Назад"); await("Здоровяк")
     }
+
+    private fun AppRule.onAllNodesWithTextStart(t: String) =
+        onAllNodes(androidx.compose.ui.test.hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty()
 }

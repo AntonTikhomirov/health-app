@@ -7,6 +7,8 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Transaction
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
@@ -59,7 +61,16 @@ interface FoodDao {
     suspend fun range(from: Long, to: Long): List<FoodEntry>
 
     @Insert suspend fun insert(e: FoodEntry): Long
+    @Update suspend fun update(e: FoodEntry)
     @Delete suspend fun delete(e: FoodEntry)
+
+    /** Сохранить приём пищи целиком после правки: новые строки, изменённые и убранные — одной транзакцией. */
+    @Transaction
+    suspend fun saveMeal(insert: List<FoodEntry>, update: List<FoodEntry>, delete: List<FoodEntry>) {
+        delete.forEach { delete(it) }
+        update.forEach { update(it) }
+        insert.forEach { insert(it) }
+    }
 
     @Query("SELECT * FROM food_item ORDER BY lastUsed DESC LIMIT 30")
     fun recentItems(): Flow<List<FoodItem>>
@@ -147,8 +158,44 @@ interface TrainingDao {
     @Query("SELECT * FROM exercise_feedback WHERE workoutId IN (:ids)")
     suspend fun feedbackForAll(ids: List<Long>): List<ExerciseFeedback>
 
-    @Query("DELETE FROM workout WHERE finishedAt IS NULL")
-    suspend fun dropUnfinished()
+    // ---------- Идущая тренировка (0.9.0): строка workout с finishedAt = NULL, подходы пишутся сразу ----------
+
+    @Query("SELECT * FROM workout WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun unfinishedNow(): WorkoutEntity?
+
+    @Query("SELECT * FROM workout WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    fun unfinished(): Flow<WorkoutEntity?>
+
+    @Query("SELECT s.* FROM set_log s JOIN workout w ON s.workoutId = w.id WHERE w.finishedAt IS NULL ORDER BY s.id")
+    fun unfinishedSets(): Flow<List<SetLog>>
+
+    @Query("DELETE FROM workout WHERE id = :id")
+    suspend fun deleteWorkout(id: Long)
+
+    @Query("DELETE FROM set_log WHERE workoutId = :w")
+    suspend fun deleteSetsOf(w: Long)
+
+    @Query("DELETE FROM exercise_feedback WHERE workoutId = :w")
+    suspend fun deleteFeedbackOf(w: Long)
+
+    @Query("DELETE FROM set_log WHERE workoutId = :w AND exerciseId = :ex AND setIndex = :i")
+    suspend fun deleteSet(w: Long, ex: String, i: Int)
+
+    @Query("DELETE FROM exercise_feedback WHERE workoutId = :w AND exerciseId = :ex")
+    suspend fun deleteFeedback(w: Long, ex: String)
+
+    /** Подход пишется сразу после подтверждения; исправление заменяет прежнюю запись того же подхода. */
+    @Transaction
+    suspend fun replaceSet(s: SetLog) {
+        deleteSet(s.workoutId, s.exerciseId, s.setIndex)
+        insertSet(s)
+    }
+
+    @Transaction
+    suspend fun replaceFeedback(f: ExerciseFeedback) {
+        deleteFeedback(f.workoutId, f.exerciseId)
+        insertFeedback(f)
+    }
 
     @Insert suspend fun insertSet(s: SetLog): Long
 
@@ -264,6 +311,33 @@ interface LabDao {
     suspend fun deleteReport(id: Long)
 }
 
+@Dao
+interface VitalsDao {
+    @Query("SELECT * FROM bp_reading ORDER BY day DESC, time DESC, id DESC")
+    fun bp(): Flow<List<BpReading>>
+
+    @Query("SELECT * FROM bp_reading WHERE day BETWEEN :from AND :to ORDER BY day, time")
+    suspend fun bpRange(from: Long, to: Long): List<BpReading>
+
+    @Query("SELECT * FROM bp_reading WHERE day = :day AND slot = :slot ORDER BY time, id")
+    suspend fun bpOn(day: Long, slot: String): List<BpReading>
+
+    @Insert suspend fun insertBp(r: BpReading): Long
+    @Delete suspend fun deleteBp(r: BpReading)
+
+    @Query("SELECT * FROM glucose_reading ORDER BY day DESC")
+    fun glucose(): Flow<List<GlucoseReading>>
+
+    @Query("SELECT * FROM glucose_reading WHERE day BETWEEN :from AND :to ORDER BY day")
+    suspend fun glucoseRange(from: Long, to: Long): List<GlucoseReading>
+
+    @Query("SELECT * FROM glucose_reading WHERE day = :day")
+    suspend fun glucoseOn(day: Long): GlucoseReading?
+
+    @Upsert suspend fun saveGlucose(r: GlucoseReading)
+    @Delete suspend fun deleteGlucose(r: GlucoseReading)
+}
+
 @Database(
     entities = [
         WeightEntry::class, Measurement::class, FoodEntry::class, FoodItem::class,
@@ -272,8 +346,9 @@ interface LabDao {
         GarminDay::class, GarminActivity::class,
         LabReport::class, LabResult::class,
         TrainingMark::class, BodyPhoto::class, PauseLog::class,
+        BpReading::class, GlucoseReading::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -284,10 +359,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun garmin(): GarminDao
     abstract fun labs(): LabDao
     abstract fun pause(): PauseDao
+    abstract fun vitals(): VitalsDao
 
     companion object {
         fun build(ctx: Context): AppDatabase =
-            Room.databaseBuilder(ctx, AppDatabase::class.java, "zdorovyak.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+            Room.databaseBuilder(ctx, AppDatabase::class.java, "zdorovyak.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
 
         /**
          * v2: у продукта в справочнике появился источник данных. Старые продукты считаем введёнными руками,
@@ -334,6 +410,15 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE food ADD COLUMN why TEXT")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `pause_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` INTEGER NOT NULL, `time` INTEGER NOT NULL, `hunger` INTEGER NOT NULL, `feeling` TEXT NOT NULL, `need` TEXT NOT NULL, `altId` TEXT, `outcome` TEXT, `note` TEXT NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_pause_log_day` ON `pause_log` (`day`)")
+            }
+        }
+
+        /** v7 (0.10.0): дневник давления и сахара натощак. Только новые таблицы. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `bp_reading` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` INTEGER NOT NULL, `time` INTEGER NOT NULL, `slot` TEXT NOT NULL, `sys` INTEGER NOT NULL, `dia` INTEGER NOT NULL, `pulse` INTEGER)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_bp_reading_day` ON `bp_reading` (`day`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `glucose_reading` (`day` INTEGER NOT NULL, `mmol` REAL NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`day`))")
             }
         }
     }

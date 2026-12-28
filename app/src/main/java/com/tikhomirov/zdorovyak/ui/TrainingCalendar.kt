@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,15 +30,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.East
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -164,10 +158,10 @@ fun WeekStrip(cal: CalendarState, weekStart: Long, onWeek: ((Long) -> Unit)?, on
                         .clickable { onDay(d) }.padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(Schedule.short(DayOfWeek.of(i + 1)), color = if (d.planned) Z.Text else Z.Muted, fontSize = 11.sp,
+                    Text(Schedule.short(DayOfWeek.of(i + 1)), color = if (d.planned) Z.Text else Z.Muted, fontSize = 13.sp,
                         fontWeight = if (d.planned) FontWeight.SemiBold else FontWeight.Normal)
-                    DayDot(d, 34.dp)
-                    Text(d.date.dayOfMonth.toString(), color = if (isToday) Z.Lime else Z.Faint, fontSize = 11.sp,
+                    DayDot(d, 40.dp)
+                    Text(d.date.dayOfMonth.toString(), color = if (isToday) Z.Lime else Z.Faint, fontSize = 13.sp,
                         fontFamily = Manrope, fontWeight = FontWeight.Bold)
                 }
             }
@@ -192,7 +186,7 @@ fun DisciplineRow(cal: CalendarState) {
 fun StatTile(value: String, label: String, modifier: Modifier = Modifier, color: Color = Z.Text) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Z.Bg.copy(alpha = 0.55f)).padding(horizontal = 10.dp, vertical = 10.dp)) {
         Text(value, color = color, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-        Text(label, color = Z.Muted, fontSize = 11.sp, lineHeight = 13.sp)
+        Text(label, color = Z.Muted, fontSize = 13.sp, lineHeight = 13.sp)
     }
 }
 
@@ -225,7 +219,7 @@ fun WeeksGrid(cal: CalendarState, weeks: Int = 5, onDay: (CalDay) -> Unit) {
 
 @Composable
 private fun Legend(c: Color, t: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Text(" $t", color = Z.Muted, fontSize = 11.sp)
+    Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Text(" $t", color = Z.Muted, fontSize = 13.sp)
 }
 
 /** Действия с днём календаря. */
@@ -261,38 +255,35 @@ fun DaySheet(d: CalDay, today: Long, onStartWorkout: () -> Unit, onDismiss: () -
             }
             when (d.status) {
                 DayStatus.TODAY -> {
-                    Button(onClick = { onDismiss(); onStartWorkout() }, Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Z.Orange, contentColor = Z.OnAccent)) { Text("Начать тренировку") }
-                    OutlinedButton(onClick = { act("Перенесено на завтра") { app.training.moveToNextDay(d.day, profile.weekdays) } }, Modifier.fillMaxWidth()) {
+                    ActionButton(onClick = { onDismiss(); onStartWorkout() }, Modifier.fillMaxWidth(), color = Z.Orange) { Text("Начать тренировку") }
+                    ActionButton(onClick = { act("Перенесено на завтра") { app.training.moveToNextDay(d.day, profile.weekdays) } }, Modifier.fillMaxWidth()) {
                         Text("Перенести на завтра")
                     }
                     SkipButtons(d) { status, note, msg -> act(msg) { app.training.mark(d.day, status, note) } }
                     TextButton(onClick = { act("Отмечено: сделано") { app.training.mark(d.day, Mark.DONE) } }) { Text("Уже сделал, без записи") }
                 }
                 DayStatus.PLANNED -> {
-                    OutlinedButton(onClick = { act("Перенесено на следующий день") { app.training.moveToNextDay(d.day, profile.weekdays) } }, Modifier.fillMaxWidth()) {
+                    ActionButton(onClick = { act("Перенесено на следующий день") { app.training.moveToNextDay(d.day, profile.weekdays) } }, Modifier.fillMaxWidth()) {
                         Text("Перенести на следующий день")
                     }
                     Muted("Знаете заранее, что не получится?")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { act("Отмечено: поездка") { app.training.mark(d.day, Mark.EXCUSED, "поездка") } }) { Text("Поездка") }
-                        OutlinedButton(onClick = { act("Отмечено: болезнь") { app.training.mark(d.day, Mark.EXCUSED, "болезнь") } }) { Text("Болею") }
+                        ActionButton(onClick = { act("Отмечено: поездка") { app.training.mark(d.day, Mark.EXCUSED, "поездка") } }) { Text("Поездка") }
+                        ActionButton(onClick = { act("Отмечено: болезнь") { app.training.mark(d.day, Mark.EXCUSED, "болезнь") } }) { Text("Болею") }
                     }
                 }
                 DayStatus.MISSED -> {
                     Muted("Тренировки в этот день нет в записях. Честно: что было?")
-                    Button(onClick = { act("Отмечено: сделано") { app.training.mark(d.day, Mark.DONE) } }, Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Z.Orange, contentColor = Z.OnAccent)) { Text("Сделал, но не записал") }
+                    ActionButton(onClick = { act("Отмечено: сделано") { app.training.mark(d.day, Mark.DONE) } }, Modifier.fillMaxWidth(), color = Z.Orange) { Text("Сделал, но не записал") }
                     SkipButtons(d) { status, note, msg -> act(msg) { app.training.mark(d.day, status, note) } }
                 }
                 DayStatus.SKIPPED, DayStatus.EXCUSED, DayStatus.DONE_MANUAL, DayStatus.MOVED -> {
                     d.note.takeIf { it.isNotBlank() }?.let { Muted("Причина: $it") }
-                    OutlinedButton(onClick = { act("Отметка снята") { app.training.clearMark(d.day) } }, Modifier.fillMaxWidth()) { Text("Снять отметку") }
+                    ActionButton(onClick = { act("Отметка снята") { app.training.clearMark(d.day) } }, Modifier.fillMaxWidth()) { Text("Снять отметку") }
                 }
                 DayStatus.REST -> if (d.day >= today) {
-                    if (d.day == today) Button(onClick = { onDismiss(); onStartWorkout() }, Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Z.Orange, contentColor = Z.OnAccent)) { Text("Внеплановая тренировка") }
-                    OutlinedButton(onClick = { act("Тренировка добавлена в календарь") { app.training.mark(d.day, Mark.EXTRA) } }, Modifier.fillMaxWidth()) {
+                    if (d.day == today) ActionButton(onClick = { onDismiss(); onStartWorkout() }, Modifier.fillMaxWidth(), color = Z.Orange) { Text("Внеплановая тренировка") }
+                    ActionButton(onClick = { act("Тренировка добавлена в календарь") { app.training.mark(d.day, Mark.EXTRA) } }, Modifier.fillMaxWidth()) {
                         Text("Запланировать тренировку на этот день")
                     }
                     if (d.status == DayStatus.REST && d.day > today) Muted("Плановый день по расписанию: ${Schedule.describe(profile.weekdays)}.")
@@ -313,9 +304,9 @@ fun DaySheet(d: CalDay, today: Long, onStartWorkout: () -> Unit, onDismiss: () -
 private fun SkipButtons(d: CalDay, onMark: (String, String, String) -> Unit) {
     Muted(if (d.status == DayStatus.TODAY) "Не получится сегодня?" else "Если пропустил:")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        OutlinedButton(onClick = { onMark(Mark.SKIPPED, "нет времени / сил", "Пропуск отмечен") }) { Text("Пропускаю") }
-        OutlinedButton(onClick = { onMark(Mark.EXCUSED, "болезнь", "Уважительная причина: болезнь") }) { Text("Болею") }
-        OutlinedButton(onClick = { onMark(Mark.EXCUSED, "поездка", "Уважительная причина: поездка") }) { Text("Поездка") }
+        ActionButton(onClick = { onMark(Mark.SKIPPED, "нет времени / сил", "Пропуск отмечен") }) { Text("Пропускаю") }
+        ActionButton(onClick = { onMark(Mark.EXCUSED, "болезнь", "Уважительная причина: болезнь") }) { Text("Болею") }
+        ActionButton(onClick = { onMark(Mark.EXCUSED, "поездка", "Уважительная причина: поездка") }) { Text("Поездка") }
     }
     Muted("Болезнь и поездки не портят серию. Обычный пропуск — портит, так честнее.")
 }
@@ -351,11 +342,7 @@ fun ScheduleDialog(planDays: Int?, onDismiss: () -> Unit, onRebuild: () -> Unit)
                 WeekdayPicker(days) { days = it }
                 ScheduleHints(days)
                 SectionTitle("Напоминание в день тренировки")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(-1, 7, 9, 12, 17, 18, 19, 20).forEach { h ->
-                        FilterChip(selected = hour == h, onClick = { hour = h }, label = { Text(if (h < 0) "Выкл" else "$h:00") })
-                    }
-                }
+                BigChoice(listOf(-1, 7, 9, 12, 17, 18, 19, 20).map { it to if (it < 0) "Выкл" else "$it:00" }, { it == hour }, Z.Orange) { hour = it }
                 if (countChanged) Text("Программа рассчитана на $planDays тренировки в неделю, а дней выбрано ${days.size}. " +
                     "Сохраните и пересоберите программу — прогресс по упражнениям сохранится.", color = Z.Fat, fontSize = 13.sp)
             }

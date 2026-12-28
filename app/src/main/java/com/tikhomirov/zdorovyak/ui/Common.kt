@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,10 +28,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.tikhomirov.zdorovyak.ui.theme.Manrope
 import com.tikhomirov.zdorovyak.ui.theme.Z
@@ -83,35 +82,33 @@ fun CardHeader(title: String, icon: ImageVector?, accent: Color, trailing: (@Com
             }
             Spacer(Modifier.width(10.dp))
         }
-        Text(title, Modifier.weight(1f), fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, letterSpacing = (-0.2).sp)
+        Text(title, Modifier.weight(1f), fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.2).sp)
         trailing?.invoke()
     }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier.padding(top = 10.dp, bottom = 2.dp), color = Z.Muted, fontSize = 11.sp, fontFamily = Manrope,
-        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+    Text(text.uppercase(), modifier.padding(top = 10.dp, bottom = 2.dp), color = Z.Muted, fontSize = 13.sp, fontFamily = Manrope,
+        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
 
 @Composable
 fun Big(text: String, color: Color = Z.Text) = Text(text, color = color, fontSize = 34.sp, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold,
     letterSpacing = (-0.8).sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = com.tikhomirov.zdorovyak.ui.theme.TNUM))
 
 @Composable
-fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Z.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Z.Muted, fontSize = 15.sp, lineHeight = 21.sp)
 
+/** Столбик макронутриента для ряда из трёх: подпись, «72 из 170», полоса. */
 @Composable
-fun MacroBar(label: String, value: Double, target: Double, color: Color) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Z.Text, fontSize = 13.sp)
-            Text("${value.r0()} / ${target.r0()}", color = Z.Muted, fontSize = 13.sp)
-        }
+fun MacroBar(label: String, value: Double, target: Double, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, color = Z.Muted, fontSize = 14.sp)
+        Text("${value.r0()} из ${target.r0()}", fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
         LinearProgressIndicator(
             progress = { if (target > 0) (value / target).toFloat().coerceIn(0f, 1f) else 0f },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-            color = if (value > target * 1.1) Z.Red else color,
-            trackColor = Z.Surface2,
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+            color = color, trackColor = Z.Surface3, gapSize = 0.dp, drawStopIndicator = {},
         )
     }
 }
@@ -122,19 +119,26 @@ fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier:
         value = value,
         onValueChange = { v -> onChange(v.replace(',', '.').filter { it.isDigit() || (decimal && it == '.') }) },
         label = { Text(label) },
-        singleLine = true,
+        singleLine = true, textStyle = fieldText, shape = RoundedCornerShape(20.dp), colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 68.dp),
     )
 
 @Composable
 fun TextField1(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, single: Boolean = true, password: Boolean = false) =
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = single,
+        textStyle = fieldText, shape = RoundedCornerShape(20.dp), colors = fieldColors(), minLines = if (single) 1 else 3,
         visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().heightIn(min = 68.dp),
     )
+
+private val fieldText = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+
+@Composable
+internal fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = Z.Surface2, focusedContainerColor = Z.Surface2, unfocusedBorderColor = Color.Transparent, focusedBorderColor = Z.Lime)
 
 @Composable
 fun Pill(text: String, color: Color) {

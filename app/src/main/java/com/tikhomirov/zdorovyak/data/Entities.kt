@@ -245,3 +245,26 @@ data class PauseLog(
     val outcome: String? = null,
     val note: String = "",
 )
+
+/**
+ * Замер давления (0.10.0). slot: AM / PM (vitals.BpSlot). За одно утро или вечер замеров может быть несколько:
+ * врачи советуют мерить дважды с перерывом 1–2 минуты, в дневнике показываем среднее. time — когда записано.
+ */
+@Entity(tableName = "bp_reading", indices = [Index("day")])
+data class BpReading(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: Long,
+    val time: Long = System.currentTimeMillis(),
+    val slot: String,
+    val sys: Int,
+    val dia: Int,
+    val pulse: Int? = null,
+)
+
+/** Сахар натощак по глюкометру, ммоль/л. Один на день: новая запись за тот же день заменяет прежнюю. */
+@Entity(tableName = "glucose_reading")
+data class GlucoseReading(
+    @PrimaryKey val day: Long,
+    val mmol: Double,
+    val time: Long = System.currentTimeMillis(),
+)

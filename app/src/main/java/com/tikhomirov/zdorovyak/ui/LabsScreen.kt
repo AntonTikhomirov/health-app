@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,14 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -102,22 +96,18 @@ fun LabsScreen(onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
-            Text("Анализы", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = busy == null, onClick = { pick.launch(arrayOf("application/pdf", "image/*")) }, modifier = Modifier.weight(1f)) { Text("PDF или фото") }
-                OutlinedButton(enabled = busy == null, onClick = {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigHeader("Анализы", onClose)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BigButton("PDF или фото", Modifier.weight(1f), enabled = busy == null) { pick.launch(arrayOf("application/pdf", "image/*")) }
+                BigSecondary("Снять бланк", Modifier.weight(1f).heightIn(min = 80.dp), enabled = busy == null) {
                     val (f, uri) = newPhotoFile(ctx, "lab"); photoFile = f; takePhoto.launch(uri)
-                }, modifier = Modifier.weight(1f)) { Text("Снять бланк") }
+                }
             }
             busy?.let { Muted(it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Динамика") })
-                FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Документы (${reports.size})") })
-                if (tab == 0) FilterChip(selected = onlyOut, onClick = { onlyOut = !onlyOut }, label = { Text("Вне нормы") })
+            if (reports.isNotEmpty()) {
+                BigChoice(listOf(0 to "Динамика", 1 to "Документы, ${reports.size}"), { it == tab }) { tab = it }
+                if (tab == 0) BigSwitch("Только вне нормы", onlyOut) { onlyOut = it }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -168,7 +158,7 @@ private fun DynamicsTable(results: List<LabResult>, onlyOut: Boolean, onRow: (La
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text("Показатель", Modifier.width(150.dp), color = Z.Muted, fontSize = 12.sp)
+                Text("Показатель", Modifier.width(150.dp), color = Z.Muted, fontSize = 14.sp)
                 HeaderCells(days, hScroll)
             }
         }
@@ -182,14 +172,14 @@ private fun DynamicsTable(results: List<LabResult>, onlyOut: Boolean, onRow: (La
             item(key = row.code) {
                 Row(Modifier.fillMaxWidth().clickable { onRow(row) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(150.dp).padding(end = 6.dp)) {
-                        Text(row.name, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (row.unit.isNotBlank()) Text(row.unit, fontSize = 11.sp, color = Z.Muted)
+                        Text(row.name, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (row.unit.isNotBlank()) Text(row.unit, fontSize = 13.sp, color = Z.Muted)
                     }
                     Row(Modifier.horizontalScroll(hScroll)) {
                         days.forEach { d ->
                             val r = row.byDay[d]
                             Text(r?.let { LabParser.display(it) + flagMark(it.flag) } ?: "·", Modifier.width(78.dp),
-                                color = r?.let { flagColor(it.flag) } ?: Z.Line, fontSize = 14.sp,
+                                color = r?.let { flagColor(it.flag) } ?: Z.Line, fontSize = 16.sp,
                                 fontWeight = if (r != null && r.flag != "N" && r.flag != "?") FontWeight.Bold else FontWeight.Normal)
                         }
                     }
@@ -203,7 +193,7 @@ private fun DynamicsTable(results: List<LabResult>, onlyOut: Boolean, onRow: (La
 @Composable
 private fun HeaderCells(days: List<Long>, hScroll: ScrollState) {
     Row(Modifier.horizontalScroll(hScroll)) {
-        days.forEach { Text(labDate(it), Modifier.width(78.dp), color = Z.Muted, fontSize = 12.sp) }
+        days.forEach { Text(labDate(it), Modifier.width(78.dp), color = Z.Muted, fontSize = 14.sp) }
     }
 }
 
@@ -266,10 +256,10 @@ private fun ReportDialog(report: LabReport, results: List<LabResult>, onClose: (
                     Pill("Не диагноз — обсудите с врачом", Z.Orange)
                     when {
                         interpreting -> Muted("Claude сопоставляет с прошлыми анализами, весом, питанием, тренировками и сном…")
-                        report.interpretation != null -> Text(report.interpretation, fontSize = 14.sp)
+                        report.interpretation != null -> Text(report.interpretation, fontSize = 16.sp)
                         else -> Muted("Разбор учтёт прошлые анализы и данные приложения.")
                     }
-                    OutlinedButton(enabled = !interpreting, onClick = {
+                    ActionButton(enabled = !interpreting, onClick = {
                         interpreting = true
                         scope.launch {
                             runCatching { app.labs.interpret(report.id) }.onFailure { snack(it.message ?: "Ошибка") }
@@ -281,8 +271,8 @@ private fun ReportDialog(report: LabReport, results: List<LabResult>, onClose: (
                 SectionTitle("Показатели · нажмите, чтобы поправить")
                 results.sortedWith(compareBy({ LabParser.CATEGORY_ORDER.indexOf(it.category) }, { it.id })).forEach { r ->
                     Row(Modifier.fillMaxWidth().clickable { edit = r }.padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(r.name, Modifier.weight(1f), fontSize = 13.sp)
-                        Text("${LabParser.display(r)} ${r.unit}${flagMark(r.flag)}", color = flagColor(r.flag), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(r.name, Modifier.weight(1f), fontSize = 15.sp)
+                        Text("${LabParser.display(r)} ${r.unit}${flagMark(r.flag)}", color = flagColor(r.flag), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

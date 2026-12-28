@@ -85,4 +85,18 @@ class MigrationTest {
         val p = db.query("SELECT outcome FROM pause_log"); p.moveToFirst()
         assertEquals("LET_GO", p.getString(0))
     }
+
+    @Test fun migrate6to7() {
+        helper.createDatabase("m7.db", 6).apply {
+            execSQL("INSERT INTO weight (day, weightKg, bodyFatPct, note) VALUES (20400, 117.0, NULL, '')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("m7.db", 7, true, AppDatabase.MIGRATION_6_7)
+        val w = db.query("SELECT weightKg FROM weight"); w.moveToFirst()
+        assertEquals(117.0, w.getDouble(0), 0.0)
+        db.execSQL("INSERT INTO bp_reading (day, time, slot, sys, dia, pulse) VALUES (20400, 1, 'AM', 138, 88, NULL)")
+        db.execSQL("INSERT INTO glucose_reading (day, mmol, time) VALUES (20400, 5.6, 1)")
+        val b = db.query("SELECT sys FROM bp_reading"); b.moveToFirst()
+        assertEquals(138, b.getInt(0))
+    }
 }

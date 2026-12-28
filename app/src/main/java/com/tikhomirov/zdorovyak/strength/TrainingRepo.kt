@@ -11,6 +11,10 @@ import com.tikhomirov.zdorovyak.data.ProgramEntity
 import com.tikhomirov.zdorovyak.data.SetLog
 import com.tikhomirov.zdorovyak.data.TrainingMark
 import com.tikhomirov.zdorovyak.data.WorkoutEntity
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -32,6 +36,9 @@ data class SessionPlan(
     val breakNote: String?,
     val programWeek: Int,
 )
+
+/** Дольше трёх часов тренировка не идёт: значит, её просто не закрыли. */
+private const val MAX_WORKOUT_MS = 3 * 3600_000L
 
 class TrainingRepo(private val db: AppDatabase, private val claude: ClaudeClient) {
     private val dao = db.training()
@@ -91,7 +98,8 @@ $catalogText
 
     private suspend fun saveProgram(plan: ProgramPlan, inv: Inventory) {
         dao.deactivateAll()
-        dao.dropUnfinished()
+        // Незаконченная тренировка не пропадает: сделанные подходы уходят в дневник как есть
+        dao.unfinishedNow()?.let { closeDraft(it, listOf("Программа пересобрана: тренировка закрыта, цели не менялись.")) }
         dao.insertProgram(ProgramEntity(createdAt = System.currentTimeMillis(), json = json.encodeToString(plan)))
         val existing = dao.statesNow().associateBy { it.exerciseId }
         plan.days.flatMap { it.exercises }.distinctBy { it.exerciseId }.forEach { pe ->
@@ -116,7 +124,9 @@ $catalogText
         val plan = parsePlan(prog) ?: return null
         val done = dao.lastWorkouts(500)
         val sinceProgram = done.filter { it.startedAt >= prog.createdAt }
-        val day = plan.days[sinceProgram.size % plan.days.size]
+        val draft = draft()
+        // Идёт тренировка — собираем тот же день программы, иначе следующий по кругу
+        val day = draft?.let { d -> plan.days.firstOrNull { it.name == d.workout.dayName } } ?: plan.days[sinceProgram.size % plan.days.size]
         val today = LocalDate.now().toEpochDay()
         val programWeek = ((today - LocalDate.ofEpochDay(prog.createdAt / 86_400_000).toEpochDay()) / 7).toInt()
         val deload = Engine.isDeloadWeek(programWeek)
@@ -148,41 +158,99 @@ $catalogText
             }
             if (gap > 14 && st.calibrated) {
                 val (s2, note) = Engine.afterBreak(gap, st, inv.weightsFor(ex.load))
+                // Не сохраняем: план пересчитывается при каждом открытии, и записанная поправка −10% накладывалась бы снова и снова.
+                // В базу она попадёт с результатом тренировки.
                 st = s2; breakNote = note
-                dao.upsertState(st.toEntity())
             }
             val skip = if (labourNote != null && ex.pattern in setOf(Pattern.SQUAT, Pattern.HINGE, Pattern.LUNGE, Pattern.CARRY))
                 "после физработы" else null
-            SessionItem(pe, ex, st, if (deload) Engine.deloadSets(st.sets) else st.sets, skip)
+            val started = draft?.sets?.containsKey(ex.id) == true
+            SessionItem(pe, ex, st, if (deload) Engine.deloadSets(st.sets) else st.sets, skip.takeIf { !started })
         }
         val calibration = items.any { !it.state.calibrated }
         return SessionPlan(day.name, items, calibration, deload && !calibration, labourNote, breakNote, programWeek)
     }
 
-    data class ItemResult(val item: SessionItem, val weight: Double, val reps: List<Int>, val feel: Feel, val pain: Int)
+    // ---------- Идущая тренировка: каждый подход сразу в базе ----------
 
-    suspend fun finishSession(profile: Profile, session: SessionPlan, results: List<ItemResult>, startedAt: Long): List<String> {
-        val today = LocalDate.now().toEpochDay()
-        val wid = dao.insertWorkout(WorkoutEntity(day = today, startedAt = startedAt, dayName = session.dayName, calibration = session.calibration))
-        val msgs = mutableListOf<String>()
-        val freeze = session.deload || Engine.shouldFreeze(results.map { it.feel })
-        if (freeze && !session.deload) msgs += "Больше половины упражнений «тяжело»: в этот раз ничего не повышаем."
-        val heavyLabour = session.labourNote != null
-        results.forEach { r ->
-            r.reps.forEachIndexed { i, reps -> dao.insertSet(SetLog(workoutId = wid, exerciseId = r.item.exercise.id, setIndex = i, weightKg = r.weight, reps = reps)) }
-            dao.insertFeedback(ExerciseFeedback(workoutId = wid, exerciseId = r.item.exercise.id, feel = r.feel.name, pain = r.pain))
-            val weights = profile.inventory.weightsFor(r.item.exercise.load)
-            val res = ExResult(r.reps, r.weight, r.feel, r.pain,
-                afterHeavyLabour = heavyLabour && r.item.exercise.pattern in setOf(Pattern.SQUAT, Pattern.HINGE, Pattern.LUNGE))
-            val out = if (!r.item.state.calibrated) Engine.calibrate(r.item.exercise, r.item.state, res, weights)
-                else Engine.progress(r.item.exercise, r.item.state, res, weights, freezeIncreases = freeze)
-            dao.upsertState(out.state.toEntity())
-            msgs += "${r.item.exercise.nameRu}: ${out.message}"
+    /** Незаконченная тренировка: подходы и оценки, уже лежащие в базе. */
+    data class Draft(val workout: WorkoutEntity, val sets: Map<String, List<SetLog>>, val feedback: Map<String, ExerciseFeedback>) {
+        val setCount: Int get() = sets.values.sumOf { it.size }
+    }
+
+    suspend fun draft(): Draft? {
+        val w = dao.unfinishedNow() ?: return null
+        return Draft(w, dao.setsFor(w.id).groupBy { it.exerciseId }.mapValues { (_, l) -> l.sortedBy { it.setIndex } },
+            dao.feedbackFor(w.id).associateBy { it.exerciseId })
+    }
+
+    private val draftLock = Mutex()
+
+    /** Записать подход. Первый подход создаёт тренировку, поэтому пустых черновиков не бывает. */
+    suspend fun saveSet(session: SessionPlan, exerciseId: String, index: Int, weightKg: Double, reps: Int, startedAt: Long) =
+        withContext(NonCancellable) {
+            draftLock.withLock {
+                val wid = dao.unfinishedNow()?.id ?: dao.insertWorkout(
+                    WorkoutEntity(day = LocalDate.now().toEpochDay(), startedAt = startedAt, dayName = session.dayName, calibration = session.calibration))
+                dao.replaceSet(SetLog(workoutId = wid, exerciseId = exerciseId, setIndex = index, weightKg = weightKg, reps = reps))
+            }
         }
-        dao.finishWorkout(wid, System.currentTimeMillis())
-        // Выводы движка сохраняем в дневник: «что изменилось на следующий раз»
-        dao.setWorkoutNote(wid, msgs.joinToString("\n"))
-        return msgs
+
+    suspend fun saveFeel(exerciseId: String, feel: Feel, pain: Int) = withContext(NonCancellable) {
+        draftLock.withLock {
+            dao.unfinishedNow()?.let { dao.replaceFeedback(ExerciseFeedback(workoutId = it.id, exerciseId = exerciseId, feel = feel.name, pain = pain)) }
+        }
+        Unit
+    }
+
+    /** Удалить идущую тренировку вместе с подходами (начали по ошибке). Цели не трогаем: они меняются только при завершении. */
+    suspend fun discardDraft() = draftLock.withLock {
+        dao.unfinishedNow()?.let { dao.deleteSetsOf(it.id); dao.deleteFeedbackOf(it.id); dao.deleteWorkout(it.id) }
+        Unit
+    }
+
+    /** Подходы этого упражнения в прошлой законченной тренировке. */
+    suspend fun previousSets(exerciseId: String): List<SetLog> = dao.previousSets(exerciseId, Long.MAX_VALUE)
+
+    /**
+     * Закончить идущую тренировку по тому, что лежит в базе. Прогрессия считается только для упражнений с оценкой;
+     * начатые без оценки остаются в дневнике, а их цели не меняются.
+     */
+    suspend fun finishDraft(profile: Profile): List<String> = withContext(NonCancellable) {
+        val d = draft() ?: return@withContext emptyList()
+        val session = nextSession(profile)
+        val msgs = mutableListOf<String>()
+        val rated = session?.items.orEmpty().filter { d.sets.containsKey(it.exercise.id) && d.feedback.containsKey(it.exercise.id) }
+        val feels = rated.associate { i -> i.exercise.id to (Feel.entries.firstOrNull { it.name == d.feedback[i.exercise.id]!!.feel } ?: Feel.NORMAL) }
+        if (session != null) {
+            val freeze = session.deload || Engine.shouldFreeze(feels.values.toList())
+            if (freeze && !session.deload) msgs += "Больше половины упражнений «тяжело»: в этот раз ничего не повышаем."
+            val heavyLabour = session.labourNote != null
+            rated.forEach { i ->
+                val ex = i.exercise
+                val (weight, reps) = Engine.workingSets(d.sets[ex.id]!!.map { it.weightKg to it.reps })
+                val weights = profile.inventory.weightsFor(ex.load)
+                val res = ExResult(reps, weight, feels[ex.id]!!, d.feedback[ex.id]!!.pain,
+                    afterHeavyLabour = heavyLabour && ex.pattern in setOf(Pattern.SQUAT, Pattern.HINGE, Pattern.LUNGE))
+                val out = if (!i.state.calibrated) Engine.calibrate(ex, i.state, res, weights)
+                    else Engine.progress(ex, i.state, res, weights, freezeIncreases = freeze)
+                dao.upsertState(out.state.toEntity())
+                msgs += "${ex.nameRu}: ${out.message}" + if (ex.timed) " Один повтор здесь — $SEC_PER_REP секунд." else ""
+            }
+        }
+        d.sets.keys.filter { it !in feels }.forEach { msgs += "${Catalog[it]?.nameRu ?: it}: записано без оценки, цель не меняем." }
+        closeDraft(d.workout, msgs)
+        msgs
+    }
+
+    private suspend fun closeDraft(w: WorkoutEntity, msgs: List<String>) {
+        val sets = dao.setsFor(w.id).size
+        if (sets == 0) { dao.deleteWorkout(w.id); return }
+        // Забыли закончить и вернулись через полдня: длительность оцениваем по подходам, иначе расход калорий будет выдуманным
+        val now = System.currentTimeMillis()
+        val end = if (now - w.startedAt > MAX_WORKOUT_MS) w.startedAt + sets * 3 * 60_000L else now
+        dao.setWorkoutNote(w.id, msgs.joinToString("\n"))
+        dao.finishWorkout(w.id, end)
     }
 
     // ---------- Дневник ----------
